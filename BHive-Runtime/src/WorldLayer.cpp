@@ -20,6 +20,8 @@
 #include "gfx/renderers/postprocess/BloomMaterial.h"
 #include "gfx/renderers/postprocess/ColorGradingMaterial.h"
 
+#include <Inspect.h>
+
 namespace BHive
 {
 
@@ -97,7 +99,7 @@ namespace BHive
 			p->Settings.BodyType = EBodyType::Dynamic;
 			p->Settings.InitialVelocity = {1.f, 0.f, 0.f};
 			gameObject->AddComponent<SphereColliderComponent>();
-			gameObject->GetComponent<TransformComponent>()->SetTransform({{0.f, 3.f, 0.f}});
+			gameObject->GetComponent<TransformComponent>()->SetTransform({{0.f, 200.f, 0.f}});
 
 			auto smp = gameObject->AddComponent<StaticMeshComponent>();
 			smp->SetStaticMesh(meshID);
@@ -105,18 +107,25 @@ namespace BHive
 		}
 
 		{
-			auto terrainID = mAssetManager.RegisterAsset(CreateRef<TerrainMaterial>(), "Terrain");
-			auto comp = mCurrentWorld->CreateGameObject("Terrain")->AddComponent<TerrainComponent>();
-			comp->TerrainParameters.Resolution = 1000;
-			comp->TerrainParameters.WorldHalfSize = 800;
-			comp->TerrainParameters.Scale = 20.0f;
-			comp->TerrainParameters.Source = "C:\\Users\\dariu\\Documents\\Game\\assets\\textures\\hawaii_height_map.png";
+			Ref<TerrainAsset> asset = CreateRef<TerrainAsset>();
+			asset->Parameters.Resolution = 512;
+			asset->Parameters.WorldHalfSize = 1000;
+			asset->Parameters.Scale = 50.0f;
+
+			TerrainImporter::Import(*asset, "C:\\Users\\dariu\\Documents\\Game\\assets\\textures\\hawaii_height_map.png");
+
+			auto terrainMaterial = CreateRef<TerrainMaterial>();
+			auto terrainID = mAssetManager.RegisterAsset(terrainMaterial, "Terrain");
+			auto terrain = mCurrentWorld->CreateGameObject("Terrain");
+			terrain->AddComponent<PhysicsComponent>();
+			auto comp = terrain->AddComponent<TerrainComponent>();
+			comp->TerrainAsset = asset;
 			comp->SetMaterial(terrainID);
 			comp->Build();
 			auto &t = comp->GetTerrain();
 
 			FShoreParameters shoreParameters{};
-			shoreParameters.Extent = comp->TerrainParameters.WorldHalfSize * 2.0f;
+			shoreParameters.Extent = 1600;
 			t.GenerateShoreMap(shoreParameters);
 			auto shoreMap = t.GetShoreMap();
 
@@ -130,7 +139,7 @@ namespace BHive
 
 			auto ocean = mCurrentWorld->CreateGameObject("Ocean");
 			auto p = ocean->AddComponent<StaticMeshComponent>();
-			p->SetStaticMesh(MeshFactory::CreatePlane(2000, 2000, 400));
+			p->SetStaticMesh(MeshFactory::CreatePlane(2000, 2000, 200));
 			p->SetMaterial(0, oceanMat);
 		}
 
@@ -145,15 +154,20 @@ namespace BHive
 			auto c = gameObject->AddComponent<CameraComponent>();
 			c->IsPrimary = false;
 			c->Camera.SetPerspective(45.f, 16.f / 9.f, 0.1f, 2000.f);
-			gameObject->GetComponent<TransformComponent>()->SetTransform(FTransform::LookAt({0.f, 0.f, 0.f}, {0.f, 200.f, 1000.f}));
+			gameObject->GetComponent<TransformComponent>()->SetTransform(FTransform::LookAt({0.f, 0.f, 0.f}, {0.f, 10.f, 10.f}));
 		}
 
 		{
 
 			mDirectionalLight = mCurrentWorld->CreateGameObject("Main Light");
 			auto c = mDirectionalLight->AddComponent<DirectionalLightComponent>();
-			mDirectionalLight->SetLocalTransform(FTransform::FromForwardVector({0, -1, 0}));
-			c->Color = FColor(1.f, 1.f, 1.f, 2.f);
+			mDirectionalLight->SetLocalTransform(FTransform::FromForwardVector({1, -1, 0}));
+			c->Color = FColor(1.f, 1.f, 1.f, 10.f);
+		}
+
+		{
+			auto sky = mCurrentWorld->CreateGameObject("Sky");
+			mSkyMaterial = sky->AddComponent<SkyComponent>()->GetMaterial();
 		}
 
 		mCurrentWorld->Begin();
@@ -234,10 +248,29 @@ namespace BHive
 
 		ImGui::End();
 
-		if (ImGui::Begin("Scene"))
+		if (ImGui::Begin("Sky Controls"))
 		{
-			auto output = mRenderer->GetOutput();
-			ImGui::Image(output.get(), {800, 600});
+			static int prod = 0;
+
+			if (Inspect::get().inspect("Procedural", prod))
+				mSkyMaterial->SetProcedural(prod != 0);
+
+			if (mSkyMaterial->IsProcedural() && ImGui::Button("Bake IBL"))
+				mSkyMaterial->RequestBake();
+
+			auto parameters = mSkyMaterial->GetBakeParameters();
+			bool parametersChanged = false;
+			if (Inspect::get().inspect("Sun Direction", parameters.SunDirection))
+				parametersChanged = true;
+			if (Inspect::get().inspect("Overcast", parameters.Overcast))
+				parametersChanged = true;
+			if (Inspect::get().inspect("Dark", parameters.Dark))
+				parametersChanged = true;
+			if (Inspect::get().inspect("Flash Intensity", parameters.Flash))
+				parametersChanged = true;
+
+			if (parametersChanged)
+				mSkyMaterial->SetBakeParameters(parameters);
 		}
 
 		ImGui::End();

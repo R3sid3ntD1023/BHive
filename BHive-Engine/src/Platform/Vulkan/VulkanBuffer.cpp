@@ -43,9 +43,9 @@ namespace BHive
 
 	void VulkanBuffer::Initialize(size_t size, vk::BufferUsageFlags usage, EBufferLifetime lifeTime)
 	{
-		Reset();
 		mSize = size;
 		mLifeTime = lifeTime;
+		mUsage = usage;
 		(mLifeTime == EBufferLifetime::Static) ? InitStatic(size, usage) : InitDynamic(size, usage);
 	}
 
@@ -87,6 +87,30 @@ namespace BHive
 		{
 			ASSERT(offset + size <= mSize);
 			std::memcpy(static_cast<std::byte *>(MapAllocation(i)) + offset, data, size);
+		}
+	}
+
+	void VulkanBuffer::Resize(uint32_t newSize)
+	{
+		std::vector<vk::raii::Buffer> oldBuffers;
+		std::vector<MemoryAllocation> allocations;
+		for (uint32_t i = 0; i < mBufferCount; i++)
+		{
+			oldBuffers.emplace_back(std::move(mBuffers[i]));
+			allocations.emplace_back(std::move(mAllocations[i]));
+		}
+
+		Initialize(newSize, mUsage, mLifeTime);
+
+		SingleTimeCommand cmd{};
+		vk::BufferCopy region(0, 0, mSize);
+		cmd.Get().copyBuffer(*oldBuffers[0], *mBuffers[0], region);
+		cmd.Get().copyBuffer(*oldBuffers[1], *mBuffers[1], region);
+
+		for (uint32_t i = 0; i < mBufferCount; i++)
+		{
+			oldBuffers[i] = VK_NULL_HANDLE;
+			VulkanBackend::GetMemoryAllocator().Free(allocations[i]);
 		}
 	}
 

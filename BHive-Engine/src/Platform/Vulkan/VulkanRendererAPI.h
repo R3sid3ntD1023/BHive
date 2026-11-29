@@ -76,6 +76,8 @@ namespace BHive
 		void SetBufferData(uint32_t bufferID, const void *data, size_t size, uint32_t offset) override;
 
 		void ClearBuffer(uint32_t bufferID) override;
+		
+		void ResizeBuffer(uint32_t bufferID, uint32_t newSize) override;
 
 		VulkanImage *GetTexture(uint32_t textureID);
 

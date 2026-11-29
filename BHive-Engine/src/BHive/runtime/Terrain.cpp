@@ -3,10 +3,20 @@
 
 namespace BHive
 {
-	void Terrain::Init(const FTerrainParameters &params)
+
+	void TerrainAsset::Save(cereal::BinaryOutputArchive &ar) const
 	{
-		mParams = params;
-		mSource = TextureImporter::FromFile(params.Source);
+		ar(Parameters, Heights, HeightResolution, WeightMaps, Holes);
+	}
+
+	void TerrainAsset::Load(cereal::BinaryInputArchive &ar)
+	{
+		ar(Parameters, Heights, HeightResolution, WeightMaps, Holes);
+	}
+
+	Terrain::Terrain(Ref<TerrainAsset> asset)
+		: mAsset(asset)
+	{
 	}
 
 	float Terrain::Slope(float x, float z) const
@@ -18,35 +28,53 @@ namespace BHive
 
 	float Terrain::Height(float x, float z) const
 	{
-		float u = (x + mParams.WorldHalfSize) / (mParams.WorldHalfSize * 2);
-		float v = (z + mParams.WorldHalfSize) / (mParams.WorldHalfSize * 2);
+		if (!mAsset)
+			return 0.0f;
+
+		auto const &params = mAsset->Parameters;
+		auto const res = mAsset->HeightResolution;
+
+		if (res.x == 0 || res.y == 0)
+			return 0.0f;
+
+		float u = (x + params.WorldHalfSize) / (params.WorldHalfSize * 2);
+		float v = (z + params.WorldHalfSize) / (params.WorldHalfSize * 2);
 
 		u = std::clamp(u, 0.0f, 1.0f);
 		v = std::clamp(v, 0.0f, 1.0f);
 
-		if (!mSource.Data || mSource.Size.x == 0 || mSource.Size.y == 0)
-			return 0.0f;
-
-		auto s = mSource.Size;
-		const float px = u * static_cast<float>(s.x - 1);
-		const float pz = v * static_cast<float>(s.y - 1);
+		const float px = u * (res.x - 1);
+		const float pz = v * (res.y - 1);
 		const uint32_t x0 = static_cast<uint32_t>(px);
 		const uint32_t z0 = static_cast<uint32_t>(pz);
-		const uint32_t x1 = std::min(x0 + 1, s.x - 1);
-		const uint32_t z1 = std::min(z0 + 1, s.y - 1);
-		const float tx = px - static_cast<float>(x0);
-		const float tz = pz - static_cast<float>(z0);
+		const uint32_t x1 = std::min(x0 + 1, res.x - 1);
+		const uint32_t z1 = std::min(z0 + 1, res.y - 1);
+		const float tx = px - x0;
+		const float tz = pz - z0;
 
-		auto sample = [&](uint32_t sx, uint32_t sz)
-		{
-			const size_t index = (static_cast<size_t>(sz) * s.x + sx) * 4;
-			return static_cast<float>(mSource.Data[index]) / 255.0f;
-		};
+		float h00 = SampleHeightPixel(x0, z0);
+		float h10 = SampleHeightPixel(x1, z0);
+		float h01 = SampleHeightPixel(x0, z1);
+		float h11 = SampleHeightPixel(x1, z1);
 
-		const float top = glm::mix(sample(x0, z0), sample(x1, z0), tx);
-		const float bottom = glm::mix(sample(x0, z1), sample(x1, z1), tx);
-		const float pixel = glm::mix(top, bottom, tz);
-		return (pixel - 0.5f) * 2.0f * mParams.Scale;
+		const float top = glm::mix(h00, h10, tx);
+		const float bottom = glm::mix(h01, h11, tx);
+		return glm::mix(top, bottom, tz);
+	}
+
+	float Terrain::SampleHeightPixel(uint32_t x, uint32_t z) const
+	{
+		if (!mAsset)
+			return 0.0f;
+
+		auto res = mAsset->HeightResolution;
+
+		x = std::min(x, res.x - 1);
+		z = std::min(z, res.y - 1);
+
+		uint16_t h = mAsset->Heights[z * res.x + x];
+		float normalized = float(h) / 32768.0f;
+		return (normalized - 0.5f) * 2.0f * mAsset->Parameters.Scale;
 	}
 
 	glm::vec3 Terrain::Normal(float x, float z) const
@@ -65,7 +93,7 @@ namespace BHive
 		// auto n = Normal(x, z);
 		// auto h = Height(x, z);
 		auto slope = Slope(x, z);
-		bool slopeOk = slope <= mParams.MaxSlope;
+		bool slopeOk = slope <= mAsset->Parameters.MaxSlope;
 
 		return slopeOk;
 	}
@@ -73,38 +101,131 @@ namespace BHive
 	FMeshData Terrain::BuildMesh()
 	{
 		FMeshData m;
+		if (!mAsset)
+			return m;
 
-		auto res = mParams.Resolution;
-		const float step = 2.0f * mParams.WorldHalfSize / static_cast<float>(res);
-		for (int i = 0; i <= res; ++i)
+		auto const &params = mAsset->Parameters;
+		const auto res = params.Resolution;
+		const auto texRes = mAsset->HeightResolution;
+
+		if (texRes.x == 0 || texRes.y == 0 || mAsset->Heights.empty())
+			return m;
+
+		const uint32_t vertexCount = (res + 1) * (res + 1);
+		m.Vertices.resize(vertexCount);
+
+		const float terrainSize = params.WorldHalfSize * 2.0f;
+		const float step = 2.0f * params.WorldHalfSize / res;
+
+		glm::vec3 minBound(std::numeric_limits<float>::max()), maxBound(std::numeric_limits<float>::lowest());
+
+		//
+		// Pass 1:
+		// Build positions/uvs
+		//
+
+		for (int z = 0; z <= res; ++z)
 		{
-			for (int j = 0; j <= res; ++j)
+			for (int x = 0; x <= res; ++x)
 			{
-				const float x = -mParams.WorldHalfSize + static_cast<float>(j) * step;
-				const float z = -mParams.WorldHalfSize + static_cast<float>(i) * step;
-				const float dhdx = (Height(x + 0.5f, z) - Height(x - 0.5f, z));
-				const float dhdz = (Height(x, z + 0.5f) - Height(x, z - 0.5f));
-				const glm::vec3 n = glm::normalize(glm::vec3(-dhdx, 1.0f, -dhdz));
-				const glm::vec3 t = glm::normalize(glm::vec3(1.0f, dhdx, 0.0f));
+				const uint32_t vertexIndex = z * (res + 1) + x;
 
-				FVertex v;
-				v.Normal = n;
-				v.Position = {x, Height(x, z), z};
-				v.TexCoord = {x / 8.0f, z / 8.0f};
-				v.Tangent = t;
+				float u = float(x) / res;
+				float v = float(z) / res;
+				const uint32_t hx = uint32_t(u * (texRes.x - 1));
+				const uint32_t hz = uint32_t(v * (texRes.y - 1));
 
-				m.Vertices.push_back(v);
+				float h = SampleHeightPixel(hx, hz);
+				float worldX = -params.WorldHalfSize + float(x) * step;
+				float worldZ = -params.WorldHalfSize + float(z) * step;
+
+				float hL = SampleHeightPixel(std::max(hx, 1u) - 1, hz);
+				float hR = SampleHeightPixel(std::min(hx + 1, texRes.x) - 1, hz);
+				float hD = SampleHeightPixel(hx, std::max(hz, 1u) - 1);
+				float hU = SampleHeightPixel(hx, std::min(hz + 1, texRes.y - 1));
+
+				float dx = terrainSize / float(res);
+				float dz = terrainSize / float(res);
+				float dhdx = (hR - hL) / (2.0f * dx);
+				float dhdz = (hU - hD) / (2.0f * dz);
+
+				FVertex &vertex = m.Vertices[vertexIndex];
+				vertex.Position = {worldX, h, worldZ};
+				vertex.Normal = glm::normalize(glm::vec3(-dhdx, 1.0f, -dhdz));
+				vertex.TexCoord = {u, v};
+				vertex.Tangent = glm::normalize(glm::vec3(1.0f, dhdx, 0.0f));
+
+				minBound = glm::min(minBound, vertex.Position);
+				maxBound = glm::max(maxBound, vertex.Position);
 			}
 		}
-		const uint32_t stride = static_cast<uint32_t>(res + 1);
-		for (int i = 0; i < res; ++i)
+
+		//
+		// Pass 2:
+		// Build indices and accumulate face normals
+		//
+
+		m.Indices.reserve(res * res * 6);
+		const uint32_t stride = res + 1;
+
+		for (int z = 0; z < res; ++z)
 		{
-			for (int j = 0; j < res; ++j)
+			for (int x = 0; x < res; ++x)
 			{
-				const uint32_t a = static_cast<uint32_t>(i) * stride + static_cast<uint32_t>(j);
-				const uint32_t b = a + stride;
-				m.Indices.insert(m.Indices.end(), {a, b, b + 1, a, b + 1, a + 1});
+				uint32_t a = z * stride + x;
+				uint32_t b = a + stride;
+				uint32_t c = b + 1;
+				uint32_t d = a + 1;
+
+				m.Indices.insert(m.Indices.end(), {a, b, c, a, c, d});
+
+				{
+					auto &p0 = m.Vertices[a].Position;
+					auto &p1 = m.Vertices[b].Position;
+					auto &p2 = m.Vertices[c].Position;
+
+					glm::vec3 n = glm::cross(p1 - p0, p2 - p0);
+					if (glm::length2(n) > 0.0f)
+						n = glm::normalize(n);
+
+					m.Vertices[a].Normal += n;
+					m.Vertices[b].Normal += n;
+					m.Vertices[c].Normal += n;
+				}
+
+				{
+					auto &p0 = m.Vertices[a].Position;
+					auto &p1 = m.Vertices[c].Position;
+					auto &p2 = m.Vertices[d].Position;
+
+					glm::vec3 n = glm::cross(p1 - p0, p2 - p0);
+					if (glm::length2(n) > 0.0f)
+						n = glm::normalize(n);
+
+					m.Vertices[a].Normal += n;
+					m.Vertices[c].Normal += n;
+					m.Vertices[d].Normal += n;
+				}
 			}
+		}
+
+		for (auto &v : m.Vertices)
+		{
+			if (glm::length2(v.Normal) > 0.0f)
+				v.Normal = glm::normalize(v.Normal);
+			else
+			{
+				v.Normal = glm::vec3(0, 1, 0);
+			}
+
+			glm::vec3 tangent = glm::cross(glm::vec3(0, 0, 1), v.Normal);
+
+			if (glm::length2(tangent) < 0.000001f)
+			{
+				tangent = glm::cross(glm::vec3(1, 0, 0), v.Normal);
+			}
+
+			v.Tangent = glm::normalize(tangent);
 		}
 
 		auto &s = m.SubMeshes.emplace_back();
@@ -112,7 +233,7 @@ namespace BHive
 		s.IndexCount = m.Indices.size();
 		s.StartIndex = 0;
 		s.StartVertex = 0;
-		s.Bounds = AABB{glm::vec3{-mParams.WorldHalfSize}, glm::vec3{mParams.WorldHalfSize}};
+		s.Bounds = AABB(minBound, maxBound);
 		return m;
 	}
 
@@ -154,8 +275,31 @@ namespace BHive
 	REFLECT(FTerrainParameters)
 	{
 		BEGIN_REFLECT(FTerrainParameters)
-		REFLECT_PROPERTY(Source)
-		(META_DATA(EPathMetaData_AsFiles, true), META_DATA(EPathMetaData_Extensions, "(png)\0*.png\0(jpg)\0*.jpg\0")) REFLECT_PROPERTY(MaxSlope) REFLECT_PROPERTY(WorldHalfSize)
-			REFLECT_PROPERTY(Scale) REFLECT_PROPERTY(Resolution);
+		REFLECT_PROPERTY(MaxSlope) REFLECT_PROPERTY(WorldHalfSize) REFLECT_PROPERTY(Scale) REFLECT_PROPERTY(Resolution);
+	}
+
+	REFLECT(TerrainAsset)
+	{
+		BEGIN_REFLECT(TerrainAsset)
+		REFLECT_PROPERTY(Parameters) REFLECT_PROPERTY(Heights) REFLECT_PROPERTY(HeightResolution) REFLECT_PROPERTY(WeightMaps) REFLECT_PROPERTY(Holes);
+	}
+
+	void TerrainImporter::Import(TerrainAsset &asset, const std::filesystem::path &path)
+	{
+		auto tex = TextureImporter::FromFile(path);
+
+		asset.HeightResolution = tex.Size;
+		asset.Heights.resize(tex.Size.x * tex.Size.y);
+
+		for (uint32_t y = 0; y < tex.Size.y; ++y)
+		{
+			for (uint32_t x = 0; x < tex.Size.x; ++x)
+			{
+				size_t src = (y * tex.Size.x + x) * 4;
+
+				uint8_t h8 = tex.Data[src];
+				asset.Heights[y * tex.Size.x + x] = static_cast<int16_t>(h8) * 128;
+			}
+		}
 	}
 } // namespace BHive

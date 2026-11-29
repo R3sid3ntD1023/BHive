@@ -38,9 +38,10 @@ namespace BHive
 	{
 		GPU_PROFILER_FUNCTION();
 
-		CircleBatch.Flush(renderer);
-		QuadBatch.Flush(renderer);
-		TextBatch.Flush(renderer);
+		auto pass = renderer.GetActivePass();
+		CircleBatch.Flush(pass);
+		QuadBatch.Flush(pass);
+		TextBatch.Flush(pass);
 	}
 
 	void QuadRenderer::DrawCircle(const FCircleParams &params, const FTransform &transform, int32_t entity_id)
@@ -49,7 +50,9 @@ namespace BHive
 			CircleBatch.StartBatch();
 
 		if (CircleBatch.NeedsFlush(4, 6))
-			CircleBatch.NextBatch(Renderer::Get());
+		{
+			CircleBatch.GrowBatch();
+		}
 
 		auto offset = CircleBatch.GetBuffer().GetVertexCount();
 
@@ -129,13 +132,13 @@ namespace BHive
 
 		if (QuadBatch.NeedsFlush(4, 6))
 		{
-			QuadBatch.NextBatch(Renderer::Get());
+			QuadBatch.GrowBatch();
 		}
 
 		uint32_t texture_index = TextureBatch.GetTextureIndex(create_info.Texture);
 		if (texture_index == -1)
 		{
-			QuadBatch.NextBatch(Renderer::Get());
+			QuadBatch.GrowBatch();
 			texture_index = TextureBatch.GetTextureIndex(create_info.Texture);
 		}
 
@@ -244,13 +247,13 @@ namespace BHive
 
 		if (TextBatch.NeedsFlush(4, 6))
 		{
-			TextBatch.NextBatch(Renderer::Get());
+			TextBatch.GrowBatch();
 		}
 
 		uint32_t texture_index = TextureBatch.GetTextureIndex(texture);
 		if (texture_index == -1)
 		{
-			TextBatch.NextBatch(Renderer::Get());
+			TextBatch.GrowBatch();
 		}
 
 		auto offset = TextBatch.GetBuffer().GetVertexCount();

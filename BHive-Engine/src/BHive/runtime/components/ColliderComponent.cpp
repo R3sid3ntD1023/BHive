@@ -78,7 +78,7 @@ namespace BHive
 
 		auto shape = physcs->createShape(*geo, *material, true);
 		shape->setFlag(physx::PxShapeFlag::eTRIGGER_SHAPE, IsTrigger);
-		shape->setFlag(physx::PxShapeFlag::eVISUALIZATION, true);
+		shape->setFlag(physx::PxShapeFlag::eVISUALIZATION, IsPhysicsVisualizationEnabled());
 		shape->setLocalPose(relative_transform);
 		shape->setQueryFilterData(filter_data);
 		shape->setSimulationFilterData(filter_data);

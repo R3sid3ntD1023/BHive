@@ -164,6 +164,12 @@ namespace BHive
 			buffer->ClearData();
 	}
 
+	void VulkanRendererAPI::ResizeBuffer(uint32_t bufferID, uint32_t newSize)
+	{
+		auto buffer = GetBuffer(bufferID);
+		buffer->Resize(newSize);
+	}
+
 	VulkanBuffer *VulkanRendererAPI::GetBuffer(uint32_t bufferID)
 	{
 		return mBuffers.Get(bufferID);

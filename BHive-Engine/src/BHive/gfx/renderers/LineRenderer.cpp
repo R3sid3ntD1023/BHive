@@ -20,7 +20,7 @@ namespace BHive
 	{
 		GPU_PROFILER_FUNCTION();
 
-		LineBatch.Flush(renderer);
+		LineBatch.Flush(renderer.GetActivePass());
 	}
 
 	void LineRenderer::DrawLine(const glm::vec3 &p0, const glm::vec3 &p1, const FColor &color, const FTransform &transform, int32_t entityID)
@@ -30,7 +30,7 @@ namespace BHive
 
 		if (LineBatch.NeedsFlush(2, 0))
 		{
-			LineBatch.NextBatch(Renderer::Get());
+			LineBatch.GrowBatch();
 		}
 
 		auto v0 = LineBatch.GetBuffer().PushVertex();

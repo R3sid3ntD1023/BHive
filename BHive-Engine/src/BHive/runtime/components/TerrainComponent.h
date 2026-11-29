@@ -1,6 +1,6 @@
 #pragma once
 
-#include "runtime/Component.h"
+#include "ColliderComponent.h"
 #include "asset/AssetHandle.h"
 #include "runtime/Terrain.h"
 #include "gfx/renderers/RenderData.h"
@@ -9,19 +9,20 @@
 namespace BHive
 {
 	class Material;
+	class SkyMaterial;
 
-	struct BHIVE_API TerrainComponent : public Component
+	struct BHIVE_API TerrainComponent : public ColliderComponent
 	{
 		TerrainComponent() = default;
 		TerrainComponent(const TerrainComponent &) = default;
 
-		FTerrainParameters TerrainParameters{};
+		AssetHandle<TerrainAsset> TerrainAsset;
 
 		void Build();
 
 		void SetMaterial(AssetHandle<Material> material);
 
-		AssetHandle<Material> GetMaterial() const { return mMaterial.Get(0); }
+		AssetHandle<Material> GetMaterial() { return mTerrainMaterial.Get(0); }
 
 		void OnRender(const FComponentRenderContext &context) override;
 
@@ -29,18 +30,40 @@ namespace BHive
 
 		void Load(cereal::BinaryInputArchive &ar) override;
 
+		void *GetGeometry() override;
+
+		bool IsPhysicsVisualizationEnabled() const override { return false; }
+
 		Terrain &GetTerrain() { return mTerrain; }
+
+		REFLECTABLEV(ColliderComponent)
+
+	private:
+		Terrain mTerrain{nullptr};
+		MaterialTable mTerrainMaterial{1};
+		Ref<StaticMesh> mTerrainMesh;
+		ContextHandle mRenderContext{};
+
+		bool mDirtyFlags[2]{false, false};
+	};
+
+	REFLECT_EXTERN(TerrainComponent)
+
+	class BHIVE_API SkyComponent : public Component
+	{
+	public:
+		SkyComponent();
+		SkyComponent(const SkyComponent &) = default;
+
+		void OnRender(const FComponentRenderContext &context) override;
+
+		Ref<SkyMaterial> GetMaterial() const { return mMaterial; }
 
 		REFLECTABLEV(Component)
 
 	private:
-		Terrain mTerrain;
-		MaterialTable mMaterial{1};
-		Ref<StaticMesh> mTerrainMesh;
-		ContextHandle mRenderContext{};
-		bool mIsMeshDirty = true;
-		bool mIsMaterialDirty = true;
+		Ref<SkyMaterial> mMaterial;
 	};
 
-	REFLECT_EXTERN(TerrainComponent)
+	REFLECT_EXTERN(SkyComponent)
 } // namespace BHive

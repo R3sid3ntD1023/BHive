@@ -22,7 +22,7 @@ namespace BHive
 		if (!mFoundation)
 			ASSERT(false, "PxCreateFundation Failed ");
 
-#ifdef _DEBUG
+#if defined(_DEBUG) || defined(BHIVE_ENABLE_LOGGING)
 
 		mPvd = PxCreatePvd(*(physx::PxFoundation *)mFoundation);
 		physx::PxPvdTransport *transport = physx::PxDefaultPvdSocketTransportCreate("127.0.0.1", 5425, 10);

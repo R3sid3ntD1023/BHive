@@ -93,19 +93,19 @@ layout(set = SET_IMAGE_BASED_LIGHTING, binding = 0) uniform sampler2D BRDFLutMap
 layout(set = SET_IMAGE_BASED_LIGHTING, binding = 1) uniform samplerCube PreFilterMap;
 layout(set = SET_IMAGE_BASED_LIGHTING, binding = 2) uniform samplerCube IrradianceMap;
 
-Surface GetMaterial(VS_OUT vs) 
+Surface GetMaterial() 
 {
-    float time = vs.Time;
-    vec3 wp = vs.Position;
+    float time = vs_in.Time;
+    vec3 wp = vs_in.Position;
     vec2 p = wp.xz;
-    float dist = length(vs.CameraPosition - wp);
+    float dist = length(vs_in.CameraPosition - wp);
 
     vec2 uv = (p - pc.ShoreCenter) / pc.ShoreExtent + 0.5;
     float terrainHeight = -10.0;
     if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))))
         terrainHeight = SampleShoreHeight(uv);
 
-    float depth = vs.Position.y - terrainHeight;
+    float depth = vs_in.Position.y - terrainHeight;
     float shoreOpacity = smoothstep(0.0, 1.5, depth);
 
     float windLen = length(pc.WindDirection);
@@ -127,7 +127,7 @@ Surface GetMaterial(VS_OUT vs)
     if (!gl_FrontFacing) {
         // Seen from below: inside Snell's window (about 49 degrees around straight up) the sky shows through,
         // refracted and tinted; beyond it the surface is a mirror of the dark water.
-        vec3 rayUp = -normalize(vs.CameraPosition - wp);
+        vec3 rayUp = -normalize(vs_in.CameraPosition - wp);
         vec3 refr = refract(rayUp, -N, 1.33);
         vec3 tir = vec3(0.006, 0.04, 0.05);
         vec3 sky = vec3(0.0);

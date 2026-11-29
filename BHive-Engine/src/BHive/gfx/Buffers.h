@@ -25,6 +25,8 @@ namespace BHive
 
 		void SetData(const void *data, size_t size, uint32_t offset = 0) override;
 
+		void Resize(uint32_t newSize) override;
+
 		void Clear() override;
 
 		uint32_t GetCount() const { return mCount; }
@@ -47,6 +49,8 @@ namespace BHive
 
 		void SetData(const void *data, size_t size, uint32_t offset = 0) override;
 
+		void Resize(uint32_t newSize) override;
+
 		void Clear() override;
 
 		void SetLayout(const BufferLayout &layout) { mLayout = layout; };
@@ -68,6 +72,8 @@ namespace BHive
 		~GeneralBuffer();
 
 		void SetData(const void *data, size_t size, uint32_t offset = 0) override;
+
+		void Resize(uint32_t newSize) override;
 
 		void Clear() override;
 

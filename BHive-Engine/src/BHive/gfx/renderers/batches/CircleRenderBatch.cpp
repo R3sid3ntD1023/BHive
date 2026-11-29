@@ -30,14 +30,13 @@ namespace BHive
 		return IsFull(vNeeded, iNeeded);
 	}
 
-	void CircleRenderBatch::Flush(Renderer &renderer)
+	void CircleRenderBatch::Flush(FPass &pass)
 	{
 		if (mBuffer->GetIndexCount() == 0)
 			return;
 
 		mBuffer->Upload();
 
-		auto &pass = renderer.GetActivePass();
 		pass.Emplace<CmdBindPipeline>()(mPipeline);
 		pass.Emplace<CmdBindMaterial>()(&mCircleMaterial);
 		pass.Emplace<CmdDrawIndexed>()(ETopologyMode::Triangles, mBuffer->GetVAO(), mBuffer->GetIndexCount());
@@ -47,6 +46,7 @@ namespace BHive
 
 	bool CircleRenderBatch::IsFull(uint32_t vNeeded, uint32_t iNeeded)
 	{
-		return (mBuffer->GetVertexCount() + vNeeded > sMaxVertexCount) || (mBuffer->GetIndexCount() + iNeeded > sMaxIndexCount);
+		auto [vcp, icp] = mBuffer->GetCapaity();
+		return (mBuffer->GetVertexCount() + vNeeded > vcp) || (mBuffer->GetIndexCount() + iNeeded > icp);
 	}
 } // namespace BHive

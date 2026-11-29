@@ -46,6 +46,8 @@ namespace BHive
 
 		virtual void ClearBuffer(uint32_t bufferID) = 0;
 
+		virtual void ResizeBuffer(uint32_t bufferID, uint32_t newSize) = 0;
+
 		static Scope<RendererAPI> Create();
 	};
 } // namespace BHive

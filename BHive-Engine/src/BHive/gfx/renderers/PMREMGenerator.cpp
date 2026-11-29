@@ -14,6 +14,55 @@ namespace BHive
 #define PMREM_CONVOLUTION "Irradiance.glsl"
 #define PMREM_PREFILTER "PrefilterEnvironment.glsl"
 #define PMREM_BRDFLUT "BRDFLut.glsl"
+#define PMREM_SKY "SkyToCube.glsl"
+
+	namespace
+	{
+		void AddFilteredMaps(
+			FPass &pass,
+			const PMREMResult &environmentTextures,
+			const PMREMSettings &settings,
+			Material &convolutionMaterial,
+			Material &prefilterMaterial
+		)
+		{
+			convolutionMaterial.SetTexture("environmentMap", TextureBinding(environmentTextures.Environment));
+			convolutionMaterial.SetTexture("irradianceMap", TextureBinding(environmentTextures.Irradiance, 0, 0));
+			convolutionMaterial.SetParam("u_width", MaterialParam(settings.IrradianceSize));
+			convolutionMaterial.SetParam("u_height", MaterialParam(settings.IrradianceSize));
+
+			prefilterMaterial.SetTexture("environmentMap", TextureBinding(environmentTextures.Environment));
+			prefilterMaterial.SetParam("u_envResolution", MaterialParam(settings.EnvironmentMapSize));
+
+			pass.BeginPhase(EPhaseType::Compute);
+			pass.UseTexture(environmentTextures.Environment, EImageUsage::ComputeSampled);
+			pass.UseTexture(environmentTextures.Irradiance, EImageUsage::ComputeStorageWrite, {0, 1, 0, 6});
+			pass.Emplace<CmdBindMaterial>()(&convolutionMaterial);
+			pass.Emplace<CmdDispatch>()((settings.IrradianceSize + 7) / 8, (settings.IrradianceSize + 7) / 8, 1);
+			pass.EndPhase();
+
+			for (uint32_t mip = 0; mip < settings.PrefilterMipLevels; mip++)
+			{
+				uint32_t size = settings.PrefilterMapSize >> mip;
+				if (size == 0)
+					size = 1;
+
+				const float roughness = static_cast<float>(mip) / static_cast<float>(settings.PrefilterMipLevels - 1);
+				prefilterMaterial.SetTexture("imgOutput", TextureBinding(environmentTextures.PreFilter, mip))
+					.SetParam("u_roughness", MaterialParam(roughness))
+					.SetParam("u_mip_level", MaterialParam(static_cast<int32_t>(mip)))
+					.SetParam("u_width", MaterialParam(size))
+					.SetParam("u_height", MaterialParam(size));
+
+				pass.BeginPhase(EPhaseType::Compute);
+				pass.UseTexture(environmentTextures.Environment, EImageUsage::ComputeSampled);
+				pass.UseTexture(environmentTextures.PreFilter, EImageUsage::ComputeStorageWrite, {mip, 1, 0, 6});
+				pass.Emplace<CmdBindMaterial>()(&prefilterMaterial);
+				pass.Emplace<CmdDispatch>()((size + 7) / 8, (size + 7) / 8, 6);
+				pass.EndPhase();
+			}
+		}
+	} // namespace
 
 	void PMREMGenerator::Initialize(const PMREMSettings &settings)
 	{
@@ -33,14 +82,6 @@ namespace BHive
 		EquirectangularMaterial.SetParam("u_width", MaterialParam(mSettings.EnvironmentMapSize));
 		EquirectangularMaterial.SetParam("u_height", MaterialParam(mSettings.EnvironmentMapSize));
 
-		ConvolutionMaterial.SetTexture("environmentMap", TextureBinding(environmentTextures.Environment));
-		ConvolutionMaterial.SetTexture("irradianceMap", TextureBinding(environmentTextures.Irradiance, 0, 0));
-		ConvolutionMaterial.SetParam("u_width", MaterialParam(mSettings.IrradianceSize));
-		ConvolutionMaterial.SetParam("u_height", MaterialParam(mSettings.IrradianceSize));
-
-		PrefilterMaterial.SetTexture("environmentMap", TextureBinding(environmentTextures.Environment));
-		PrefilterMaterial.SetParam("u_envResolution", MaterialParam(mSettings.EnvironmentMapSize));
-
 		Graph graph;
 		auto &pass = graph.AddPass("Generate PMREM Maps", EPassType::OffScreen);
 
@@ -49,7 +90,7 @@ namespace BHive
 		pass.UseTexture(hdr, EImageUsage::ComputeSampled);
 		pass.UseTexture(environmentTextures.Environment, EImageUsage::ComputeStorageWrite, {0, 1, 0, 6});
 		pass.Emplace<CmdBindMaterial>()(&EquirectangularMaterial);
-		pass.Emplace<CmdDispatch>()((mSettings.EnvironmentMapSize + 7) / 8, (mSettings.EnvironmentMapSize + 7) / 8, 6);
+		pass.Emplace<CmdDispatch>()((mSettings.EnvironmentMapSize + 7) / 8, (mSettings.EnvironmentMapSize + 7) / 8, 1);
 		pass.EndPhase();
 
 		// Phase 1 : generate mipmaps for environment
@@ -57,37 +98,47 @@ namespace BHive
 		pass.Emplace<CmdGenerateMipMaps>()(environmentTextures.Environment->GetTextureID());
 		pass.EndPhase();
 
-		// Phase 2 : Irradiance convolution
+		AddFilteredMaps(pass, environmentTextures, mSettings, ConvolutionMaterial, PrefilterMaterial);
+
+		Renderer::Get().ExecuteGraph(graph);
+
+		return environmentTextures;
+	}
+
+	PMREMResult PMREMGenerator::GenerateEnvironmentMaps(const FSkyBakeParameters &parameters)
+	{
+		auto environmentTextures = InitializeTextures();
+
+		Material SkyBakeMaterial = Material(PMREM_SKY);
+		SkyBakeMaterial.SetTexture("imgOutput", TextureBinding(environmentTextures.Environment, 0, 0));
+		SkyBakeMaterial.SetParam("u_width", MaterialParam(mSettings.EnvironmentMapSize));
+		SkyBakeMaterial.SetParam("u_height", MaterialParam(mSettings.EnvironmentMapSize));
+		SkyBakeMaterial.SetParam("uTime", MaterialParam(parameters.Time));
+		SkyBakeMaterial.SetParam("uBake", MaterialParam(int32_t(1)));
+		SkyBakeMaterial.SetParam("uSunDir", MaterialParam(parameters.SunDirection));
+		SkyBakeMaterial.SetParam("uOvercast", MaterialParam(parameters.Overcast));
+		SkyBakeMaterial.SetParam("uDark", MaterialParam(parameters.Dark));
+		SkyBakeMaterial.SetParam("uFlash", MaterialParam(parameters.Flash));
+
+		Material ConvolutionMaterial = Material(PMREM_CONVOLUTION);
+		Material PrefilterMaterial = Material(PMREM_PREFILTER);
+
+		Graph graph;
+		auto &pass = graph.AddPass("Generate Procedural Sky PMREM Maps", EPassType::OffScreen);
+
 		pass.BeginPhase(EPhaseType::Compute);
-		pass.UseTexture(environmentTextures.Environment, EImageUsage::ComputeSampled);
-		pass.UseTexture(environmentTextures.Irradiance, EImageUsage::ComputeStorageWrite, {0, 1, 0, 6});
-		pass.Emplace<CmdBindMaterial>()(&ConvolutionMaterial);
-		pass.Emplace<CmdDispatch>()((mSettings.EnvironmentMapSize + 7) / 8, (mSettings.EnvironmentMapSize + 7) / 8, 1);
+		pass.UseTexture(environmentTextures.Environment, EImageUsage::ComputeStorageWrite, {0, 1, 0, 6});
+		pass.Emplace<CmdBindMaterial>()(&SkyBakeMaterial);
+		pass.Emplace<CmdDispatch>()(
+			(mSettings.EnvironmentMapSize + 7) / 8, (mSettings.EnvironmentMapSize + 7) / 8, 1
+		);
 		pass.EndPhase();
 
-		// Phase 3 - N: Prefilter Specular Mip Chain
+		pass.BeginPhase(EPhaseType::Transfer);
+		pass.Emplace<CmdGenerateMipMaps>()(environmentTextures.Environment->GetTextureID());
+		pass.EndPhase();
 
-		for (uint32_t mip = 0; mip < mSettings.PrefilterMipLevels; mip++)
-		{
-			uint32_t s = mSettings.PrefilterMapSize >> mip;
-			if (s == 0)
-				s = 1;
-
-			float roughness = (float)mip / (float)(mSettings.PrefilterMipLevels - 1);
-
-			PrefilterMaterial.SetTexture("imgOutput", TextureBinding(environmentTextures.PreFilter, mip))
-				.SetParam("u_roughness", MaterialParam(roughness))
-				.SetParam("u_mip_level", MaterialParam(int32_t(mip)))
-				.SetParam("u_width", MaterialParam(s))
-				.SetParam("u_height", MaterialParam(s));
-
-			pass.BeginPhase(EPhaseType::Compute);
-			pass.UseTexture(environmentTextures.Environment, EImageUsage::ComputeSampled);
-			pass.UseTexture(environmentTextures.PreFilter, EImageUsage::ComputeStorageWrite, {mip, 1, 0, 6});
-			pass.Emplace<CmdBindMaterial>()(&PrefilterMaterial);
-			pass.Emplace<CmdDispatch>()((s + 7) / 8, (s + 7) / 8, 6);
-			pass.EndPhase();
-		}
+		AddFilteredMaps(pass, environmentTextures, mSettings, ConvolutionMaterial, PrefilterMaterial);
 
 		Renderer::Get().ExecuteGraph(graph);
 

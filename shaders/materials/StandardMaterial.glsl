@@ -74,7 +74,7 @@ layout(set = SET_IMAGE_BASED_LIGHTING, binding = 2) uniform samplerCube Irradian
 
 #define RECEIVE_SHADOWS 1 << 1
 
-StandardMaterial GetMaterial(VS_OUT vs)
+StandardMaterial GetMaterial()
 {
 	bool ReceiveShadows = (pc.Flags & RECEIVE_SHADOWS) != 0;
 	bool HasNormalMap = pc.HasNormalMap != 0;

@@ -32,15 +32,16 @@ namespace BHive
 
 #if defined(_DEBUG) || defined(BHIVE_ENABLE_LOGGING)
 		mScene->setVisualizationParameter(physx::PxVisualizationParameter::eSCALE, 1.0f);
-		mScene->setVisualizationParameter(physx::PxVisualizationParameter::eACTOR_AXES, 1.0f);
+		// mScene->setVisualizationParameter(physx::PxVisualizationParameter::eACTOR_AXES, 1.0f);
 
-		mScene->setVisualizationParameter(physx::PxVisualizationParameter::eBODY_AXES, 1.0f);
-		mScene->setVisualizationParameter(physx::PxVisualizationParameter::eBODY_MASS_AXES, 1.0f);
-		mScene->setVisualizationParameter(physx::PxVisualizationParameter::eBODY_ANG_VELOCITY, 1.0f);
-		mScene->setVisualizationParameter(physx::PxVisualizationParameter::eBODY_LIN_VELOCITY, 1.0f);
+		// mScene->setVisualizationParameter(physx::PxVisualizationParameter::eBODY_AXES, 1.0f);
+		// mScene->setVisualizationParameter(physx::PxVisualizationParameter::eBODY_MASS_AXES, 1.0f);
+		// mScene->setVisualizationParameter(physx::PxVisualizationParameter::eBODY_ANG_VELOCITY, 1.0f);
+		// mScene->setVisualizationParameter(physx::PxVisualizationParameter::eBODY_LIN_VELOCITY, 1.0f);
 
-		mScene->setVisualizationParameter(physx::PxVisualizationParameter::eCOLLISION_DYNAMIC, 1.0f);
-		mScene->setVisualizationParameter(physx::PxVisualizationParameter::eCOLLISION_AABBS, 1.0f);
+		mScene->setVisualizationParameter(physx::PxVisualizationParameter::eCOLLISION_DYNAMIC, 2.0f);
+		mScene->setVisualizationParameter(physx::PxVisualizationParameter::eCOLLISION_STATIC, 2.0f);
+		mScene->setVisualizationParameter(physx::PxVisualizationParameter::eCOLLISION_AABBS, 2.0f);
 		mScene->setVisualizationParameter(physx::PxVisualizationParameter::eCOLLISION_COMPOUNDS, 2.0f);
 		mScene->setVisualizationParameter(physx::PxVisualizationParameter::eCOLLISION_EDGES, 1.0f);
 		mScene->setVisualizationParameter(physx::PxVisualizationParameter::eCOLLISION_AXES, 1.0f);

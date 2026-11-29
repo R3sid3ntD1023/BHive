@@ -9,8 +9,15 @@ namespace BHive
 	template <typename T>
 	struct VertexBatchBuffer
 	{
+		struct Capacity
+		{
+			uint32_t VertexCapacity = 0;
+			uint32_t IndiceCapacity = 0;
+		};
+
 		VertexBatchBuffer(size_t maxVerts, size_t maxIndices, bool useIndexBuffer)
-			: mUseIndexBuffer(useIndexBuffer)
+			: mUseIndexBuffer(useIndexBuffer),
+			  mCapacity(maxVerts, maxIndices)
 		{
 			mVertexCPU.resize(maxVerts);
 			if (useIndexBuffer)
@@ -45,6 +52,29 @@ namespace BHive
 			mVertexCount = 0;
 		}
 
+		void GrowBuffer()
+		{
+			auto &vcp = mCapacity.VertexCapacity;
+			auto &icp = mCapacity.IndiceCapacity;
+
+			vcp *= 2;
+			mVertexCPU.resize(vcp);
+			mVertexBuffer.As<VertexBuffer>()->Resize(vcp);
+
+			LOG_INFO("Growing VertexBuffer: {}", vcp);
+
+			if (mUseIndexBuffer)
+			{
+				icp *= 2;
+				mIndexCPU.resize(icp);
+				mIndexBuffer.As<IndexBuffer>()->Resize(icp);
+
+				LOG_INFO("Growing IndexBuffer: {}", icp);
+			}
+		}
+
+		const Capacity &GetCapaity() const { return mCapacity; }
+
 		VertexArrayPtr GetVAO() const { return mVertexArray; }
 		uint32_t GetIndexCount() const { return mIndexCount; }
 		uint32_t GetVertexCount() const { return mVertexCount; }
@@ -61,5 +91,7 @@ namespace BHive
 		IndexBufferPtr mIndexBuffer;
 		VertexBufferPtr mVertexBuffer;
 		VertexArrayPtr mVertexArray;
+
+		Capacity mCapacity{};
 	};
 } // namespace BHive

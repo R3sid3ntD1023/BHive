@@ -7,6 +7,7 @@
 #include "gfx/Query.h"
 #include "gfx/ShaderManager.h"
 #include "gfx/Texture.h"
+#include "gfx/material/TerrainMaterial.h"
 #include "RenderBatch.h"
 #include "Renderer.h"
 #include "SceneRenderer.h"
@@ -58,6 +59,13 @@ namespace BHive
 		presentPipelineState.Blend.Enabled = false;
 		mPresentPipeline = PipelineFactory::Create(presentPipelineState);
 
+		auto skyPipelineState = Pipeline::GetDefaultGraphicsPipelineState();
+		skyPipelineState.Raster.CullEnabled = false;
+		skyPipelineState.Depth.DepthTest = false;
+		skyPipelineState.Depth.DepthWrite = false;
+		skyPipelineState.Blend.Enabled = false;
+		mSkyPipeline = PipelineFactory::Create(skyPipelineState);
+
 		mPostProcessStack.Init(size);
 		mLights.Init();
 		mShadows.Init();
@@ -70,13 +78,8 @@ namespace BHive
 	void SceneRenderer::SetEnvironmentTexture(Ref<Texture2D> hdr)
 	{
 		mEnvironment.SetHDR(hdr);
-		mEnvironment.Update();
-
-		auto envMaps = mEnvironment.GetCurrentMaps();
-
-		auto set = mSceneSets.ImageBasedLightingSet.As<ResourceSet>();
-		set->SetTexture(1, envMaps.PreFilter);
-		set->SetTexture(2, envMaps.Irradiance);
+		if (mEnvironment.Update())
+			BindEnvironmentMaps();
 	}
 
 	void SceneRenderer::Begin(const glm::mat4 &projection, const glm::mat4 &view)
@@ -90,11 +93,14 @@ namespace BHive
 
 		SetCamera(projection, view);
 		mSceneView.Time = Time::Raw();
+		mSkyMaterial.reset();
 	}
 
 	void SceneRenderer::End()
 	{
 		mLights.EndRecording();
+		if (mEnvironment.Update())
+			BindEnvironmentMaps();
 
 		mRenderBatches[0]->Build(mRenderQueue->Opaque);
 		mRenderBatches[1]->Build(mRenderQueue->Transparent);
@@ -120,6 +126,25 @@ namespace BHive
 		globalPass.Emplace<CmdSetBufferData>()(mBoneBuffer, mBoneData.data(), sizeof(glm::mat4) * mBoneData.size());
 		globalPass.EndPhase();
 		renderer.EndPass();
+
+		if (mSkyMaterial)
+		{
+			auto &skyPass = renderer.BeginPass("Sky", EPassType::OffScreen, states[0]);
+			skyPass.BeginPhase(EPhaseType::Graphics);
+			skyPass.BindResourceSet(mSceneSets.GlobalSet);
+			skyPass.BindResourceSet(mSceneSets.ImageBasedLightingSet);
+			skyPass.UseFramebuffer(mFramebuffer);
+			skyPass.UseBuffer(mCameraUBO, EBufferUsage::UniformRead);
+			skyPass.UseTexture(environmentMaps.Environment, EImageUsage::ColorRead);
+			skyPass.Emplace<CmdBindPipeline>()(mSkyPipeline);
+			skyPass.Emplace<CmdBindMaterial>()(mSkyMaterial.get());
+			skyPass.Emplace<CmdDrawFullScreen>()();
+			skyPass.EndPhase();
+			renderer.EndPass();
+
+			states[0].Color.LoadOP = EAttachmentLoadState::Load;
+			states[0].Depth.LoadOP = EAttachmentLoadState::Load;
+		}
 
 		PipelinePtr pipelines[2] = {mOpaquePipeline, mTransparentPipeline};
 		ResourceSetPtr objectSets[2] = {mSceneSets.OpaqueObjectSet, mSceneSets.TransparentObjectSet};
@@ -271,8 +296,35 @@ namespace BHive
 		mShadows.SubmitSpotLight(shadow_info);
 	}
 
+	void SceneRenderer::SubmitSky(const Ref<SkyMaterial> &material)
+	{
+		mSkyMaterial = material;
+		if (!material)
+			return;
+
+		if (material->IsProcedural())
+		{
+			if (material->ConsumeBakeRequest())
+				mEnvironment.SetProceduralSky(material->GetBakeParameters());
+		}
+		else
+			mEnvironment.UseHDR();
+	}
+
+	void SceneRenderer::BindEnvironmentMaps()
+	{
+		const auto &maps = mEnvironment.GetCurrentMaps();
+		auto set = mSceneSets.ImageBasedLightingSet.As<ResourceSet>();
+		set->SetTexture(1, maps.PreFilter);
+		set->SetTexture(2, maps.Irradiance);
+		set->SetTexture(3, maps.Environment);
+	}
+
 	void SceneRenderer::SubmitMesh(const FMeshSubmissionRequest &info, ContextHandle &outHandle)
 	{
+		if (outHandle.ContextIndex != -1)
+			return;
+
 		outHandle = mRenderQueue->AddMesh(info);
 
 		auto &ctx = mRenderQueue->ResolveContext(outHandle);

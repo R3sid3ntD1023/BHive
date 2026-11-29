@@ -42,7 +42,7 @@ layout(set = SET_IMAGE_BASED_LIGHTING, binding = 0) uniform sampler2D BRDFLutMap
 layout(set = SET_IMAGE_BASED_LIGHTING, binding = 1) uniform samplerCube PreFilterMap;
 layout(set = SET_IMAGE_BASED_LIGHTING, binding = 2) uniform samplerCube IrradianceMap;
 
-TerrainMaterial GetMaterial(VS_OUT vs)
+TerrainMaterial GetMaterial()
 {
 	vec3 wp = vs_in.Position;
     vec3 n = normalize(vs_in.TBN[2]);

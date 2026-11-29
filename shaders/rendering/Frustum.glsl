@@ -38,6 +38,7 @@ layout(std140, set = SET_GLOBAL, binding = 0) uniform Camera
     vec4 NearFar;
 	vec4 CameraPosition;
     Frustum Frustum;
+    float Time;
 } uCam;
 
 

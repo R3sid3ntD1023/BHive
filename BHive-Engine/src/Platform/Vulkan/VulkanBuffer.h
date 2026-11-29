@@ -27,6 +27,8 @@ namespace BHive
 
 		void Upload(const void *data, size_t size, uint32_t offset);
 
+		void Resize(uint32_t newSize);
+
 		void ClearData();
 
 	private:
@@ -42,5 +44,6 @@ namespace BHive
 		vk::DeviceSize mSize = 0;
 		uint32_t mBufferCount = 0;
 		EBufferLifetime mLifeTime{};
+		vk::BufferUsageFlags mUsage{};
 	};
 } // namespace BHive

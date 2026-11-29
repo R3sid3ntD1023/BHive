@@ -646,6 +646,11 @@ namespace BHive
 		glClearNamedBufferData(bufferID, GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT, &zero);
 	}
 
+	void GLRendererAPI::ResizeBuffer(uint32_t bufferID, uint32_t newSize)
+	{
+		glNamedBufferData(bufferID, newSize, nullptr, GL_DYNAMIC_DRAW);
+	}
+
 	void GLRendererAPI::ExecuteFinalGraph(Graph &graph)
 	{
 		for (auto &p : graph.GetPasses())

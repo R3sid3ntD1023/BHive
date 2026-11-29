@@ -42,6 +42,7 @@ namespace BHive
 		Ref<class Font> mFont;
 		Ref<class BaseMesh> mMesh;
 		Ref<class Material> mMaterial;
+		Ref<class SkyMaterial> mSkyMaterial;
 
 		EditorAssetManager mAssetManager{"Assets"};
 		struct AudioComponent *mAudioComponent;

@@ -13,6 +13,8 @@ namespace BHive
 
 		virtual void SetData(const void *data, size_t size, uint32_t offset = 0) = 0;
 
+		virtual void Resize(uint32_t newSize) = 0;
+
 		virtual void Clear() = 0;
 
 		virtual uint32_t GetBufferID() const = 0;

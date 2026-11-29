@@ -36,7 +36,7 @@ namespace BHive
 
 		MaterialTable mOverrideMaterials;
 
-		ContextHandle mRenderContext;
+		ContextHandle mRenderContext{};
 
 		bool mHasSubmittedMesh = false;
 

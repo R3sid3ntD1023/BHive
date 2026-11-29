@@ -50,6 +50,8 @@ namespace BHive
 	void FRenderQueue::AddSubmissionsForMesh(ContextHandle h, Ref<BaseMesh> mesh)
 	{
 		const int32_t ctxIndex = h.ContextIndex;
+		if (ctxIndex < 0)
+			return;
 
 		auto &ctx = Contexts.at(ctxIndex);
 		ctx.Active = true;

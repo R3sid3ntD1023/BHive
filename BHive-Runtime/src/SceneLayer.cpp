@@ -351,16 +351,15 @@ namespace BHive
 
 		if (ImGui::Begin("Terrain"))
 		{
-			static FTerrainParameters params{};
+			static Ref<TerrainAsset> asset{};
 			static bool created_terrain = false;
 
-			Inspect().get().inspect("Terrain Parameters", params);
+			Inspect().get().inspect("Terrain Parameters", *asset.get());
 
 			if (ImGui::Button("Build"))
 			{
-				Terrain terrain;
-				terrain.Init(params);
-
+				asset = CreateRef<TerrainAsset>();
+				Terrain terrain{asset};
 				mTerrainMesh = CreateRef<StaticMesh>(terrain.BuildMesh());
 				if (mTerrainMesh)
 				{

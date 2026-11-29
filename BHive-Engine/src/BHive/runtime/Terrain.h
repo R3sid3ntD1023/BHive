@@ -3,6 +3,7 @@
 #include "core/Core.h"
 #include "gfx/mesh/MeshData.h"
 #include "importers/TextureImporter.h"
+#include "asset/Asset.h"
 
 namespace BHive
 {
@@ -10,7 +11,6 @@ namespace BHive
 
 	struct FTerrainParameters
 	{
-		std::filesystem::path Source;
 		float MaxSlope = 75.0f;
 		float WorldHalfSize = 500.0f;
 		float Scale = 1.0f;
@@ -19,7 +19,7 @@ namespace BHive
 		template <typename Ar>
 		void Serialize(Ar &ar)
 		{
-			ar(Source, MaxSlope, WorldHalfSize, Scale);
+			ar(MaxSlope, WorldHalfSize, Scale, Resolution);
 		}
 
 		REFLECTABLE()
@@ -34,7 +34,7 @@ namespace BHive
 		template <typename Ar>
 		void Serialize(Ar &ar)
 		{
-			ar(Center, Extent);
+			ar(Size, Center, Extent);
 		}
 
 		bool operator==(const FShoreParameters &rhs) const { return Size == rhs.Size && Center == rhs.Center && Extent == rhs.Extent; }
@@ -42,16 +42,37 @@ namespace BHive
 
 	REFLECT_EXTERN(FTerrainParameters)
 
+	class BHIVE_API TerrainAsset : public Asset
+	{
+	public:
+		FTerrainParameters Parameters;
+		std::vector<int16_t> Heights;
+		glm::uvec2 HeightResolution;
+		std::vector<glm::vec4> WeightMaps;
+		std::vector<uint8_t> Holes;
+
+		void Save(cereal::BinaryOutputArchive &ar) const override;
+
+		void Load(cereal::BinaryInputArchive &ar) override;
+
+		REFLECTABLEV(Asset)
+	};
+
+	REFLECT_EXTERN(TerrainAsset)
+
 	class BHIVE_API Terrain
 	{
 	private:
 		/* data */
 	public:
-		void Init(const FTerrainParameters &params);
+		Terrain() = default;
+		Terrain(Ref<TerrainAsset> asset);
 
 		float Slope(float x, float z) const;
 
 		float Height(float x, float z) const;
+
+		float SampleHeightPixel(uint32_t x, uint32_t z) const;
 
 		glm::vec3 Normal(float x, float z) const;
 
@@ -64,9 +85,14 @@ namespace BHive
 		Ref<Texture2D> GetShoreMap() const { return mShoreMap; }
 
 	private:
-		DecodedTexture mSource;
-		FTerrainParameters mParams;
+		Ref<TerrainAsset> mAsset;
 		Ref<Texture2D> mShoreMap;
 		FShoreParameters mShoreParameters;
+	};
+
+	class BHIVE_API TerrainImporter
+	{
+	public:
+		static void Import(TerrainAsset &asset, const std::filesystem::path &path);
 	};
 } // namespace BHive

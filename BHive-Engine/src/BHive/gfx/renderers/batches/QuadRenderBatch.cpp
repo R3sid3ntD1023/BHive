@@ -18,7 +18,7 @@ namespace BHive
 		mPipeline = PipelineFactory::Create(state);
 	}
 
-	void QuadRenderBatch::Flush(Renderer &renderer)
+	void QuadRenderBatch::Flush(FPass &pass)
 	{
 		if (mBuffer->GetIndexCount() == 0)
 			return;
@@ -28,7 +28,6 @@ namespace BHive
 		auto texture = mTextureBatch->GetTexture();
 		mQuadMaterial.SetTexture("uTexture", {texture});
 
-		auto &pass = renderer.GetActivePass();
 		pass.Emplace<CmdBindPipeline>()(mPipeline);
 		pass.Emplace<CmdBindMaterial>()(&mQuadMaterial);
 		pass.Emplace<CmdDrawIndexed>()(ETopologyMode::Triangles, mBuffer->GetVAO(), mBuffer->GetIndexCount());
@@ -54,7 +53,8 @@ namespace BHive
 
 	bool QuadRenderBatch::IsFull(uint32_t vNeeded, uint32_t iNeeded)
 	{
-		return (mBuffer->GetIndexCount() + iNeeded) > sMaxIndexCount || (mBuffer->GetVertexCount() + vNeeded) > sMaxVertexCount;
+		auto [vcap, icap] = mBuffer->GetCapaity();
+		return (mBuffer->GetIndexCount() + iNeeded) > icap || (mBuffer->GetVertexCount() + vNeeded) > vcap;
 	}
 
 } // namespace BHive

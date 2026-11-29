@@ -25,6 +25,7 @@ namespace BHive
 	class SkeletalMesh;
 	class StaticMesh;
 	class SkeletalPose;
+	class SkyMaterial;
 	struct MaterialTable;
 	class Renderer;
 	class GeneralBuffer;
@@ -52,11 +53,11 @@ namespace BHive
 			ResourceSetPtr ImageBasedLightingSet;
 		};
 
-		struct SceneView
+		struct alignas(16) SceneView
 		{
 			FView View;
-			float Time;
 			Frustum Frustum;
+			float Time;
 		};
 
 	public:
@@ -79,6 +80,8 @@ namespace BHive
 		void Submit(const PointLight &light);
 
 		void Submit(const SpotLight &light);
+
+		void SubmitSky(const Ref<SkyMaterial> &material);
 
 		void SubmitMesh(const FMeshSubmissionRequest &info, ContextHandle &outHandle);
 
@@ -131,6 +134,8 @@ namespace BHive
 
 		void BindResourceSets();
 
+		void BindEnvironmentMaps();
+
 	private:
 		FRenderSettings mRenderSettings; // Render settings for the scene renderer
 
@@ -141,6 +146,8 @@ namespace BHive
 		std::array<Material, 2> mFrustrumOcclusionMaterial;
 
 		Material mFrustumMaterial;
+
+		Ref<SkyMaterial> mSkyMaterial;
 
 		Material mPresentMaterial;
 
@@ -175,6 +182,8 @@ namespace BHive
 		PipelinePtr mOpaquePipeline;
 
 		PipelinePtr mTransparentPipeline;
+
+		PipelinePtr mSkyPipeline;
 
 		PipelinePtr mPresentPipeline;
 

@@ -16,6 +16,7 @@ layout(std140, set = SET_GLOBAL, binding = 0) uniform CameraBuffer
 	vec4 NearFar;
 	vec4 Position;
     Frustum Frustum;
+    float Time;
 } uCam;
 
 layout(std430, set = SET_OBJECT, binding = 0) buffer Objects

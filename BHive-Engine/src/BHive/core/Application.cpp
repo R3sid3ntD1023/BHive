@@ -6,7 +6,6 @@
 #include "gfx/RenderCommand.h"
 #include "gfx/ShaderManager.h"
 #include "gfx/renderers/Renderer.h"
-#include "gui/GUI.h"
 #include "input/InputManager.h"
 #include "layers/ImGuiLayer.h"
 #include "physics/PhysicsContext.h"
@@ -176,14 +175,10 @@ namespace BHive
 		{
 			mImGuiLayer->BeginFrame();
 
-			GUI::BeginDockSpace("Dockspace");
-
 			for (auto &layer : mLayerStack)
 			{
 				layer->OnGuiRender();
 			}
-
-			GUI::EndDockSpace();
 
 			mImGuiLayer->EndFrame();
 		}

@@ -20,8 +20,8 @@ layout(std140, set = SET_GLOBAL, binding = 0) uniform CameraBuffer
 	mat4 View;
 	vec4 NearFar;
 	vec4 Position;
-	float Time;
 	Frustum Frustum;
+	float Time;
 } uCam;
 
 layout(std430, set = SET_OBJECT, binding = 0) readonly buffer Objects

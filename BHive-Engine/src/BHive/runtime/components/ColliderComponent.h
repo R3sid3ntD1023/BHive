@@ -61,6 +61,8 @@ namespace BHive
 
 		virtual void *GetGeometry() = 0;
 
+		virtual bool IsPhysicsVisualizationEnabled() const { return true; }
+
 	protected:
 		// void *mCollider = nullptr;
 		void *mCollisionShape = nullptr;

@@ -20,6 +20,10 @@ namespace BHive
 	{
 		int32_t ContextIndex = -1;
 		int32_t Generation = -1;
+
+		bool IsValid() const { return ContextIndex != -1 && Generation != -1; }
+
+		operator bool() { return IsValid(); }
 	};
 
 	struct FMeshSubmissionRequest

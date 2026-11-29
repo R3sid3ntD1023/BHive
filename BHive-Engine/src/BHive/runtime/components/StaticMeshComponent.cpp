@@ -37,15 +37,28 @@ namespace BHive
 	void StaticMeshComponent::OnRender(const FComponentRenderContext &context)
 	{
 		auto mesh = GetStaticMesh();
-		if (!mesh)
-			return;
-
-		if (!mHasSubmittedMesh)
+		if (!mesh && mRenderContext.ContextIndex != -1)
 		{
-			if (mRenderContext.ContextIndex != -1)
+			context.Scene.UpdateMesh(mRenderContext, nullptr);
+			return;
+		}
+
+		if (mRenderContext.ContextIndex != -1)
+		{
+
+			if (!mHasSubmittedMaterials)
 			{
-				context.Scene.UpdateMesh(mRenderContext, nullptr);
+				context.Scene.UpdateMaterials(mRenderContext, GetMaterials());
+				mHasSubmittedMaterials = true;
 			}
+
+			if (context.IsDirty)
+			{
+				context.Scene.UpdateTransform(mRenderContext, GetWorldTransform());
+			}
+		}
+		else
+		{
 
 			FMeshSubmissionRequest request{};
 			request.Mesh = mesh.Get();
@@ -54,19 +67,6 @@ namespace BHive
 			request.EntityID = context.EntityID;
 			context.Scene.SubmitMesh(request, mRenderContext);
 			mHasSubmittedMesh = true;
-			mHasSubmittedMaterials = true;
-		}
-		else if (context.IsDirty)
-		{
-			context.Scene.UpdateTransform(mRenderContext, GetWorldTransform());
-		}
-
-		if (!mHasSubmittedMaterials)
-		{
-			if (mRenderContext.ContextIndex != -1)
-			{
-				context.Scene.UpdateMaterials(mRenderContext, GetMaterials());
-			}
 			mHasSubmittedMaterials = true;
 		}
 	}

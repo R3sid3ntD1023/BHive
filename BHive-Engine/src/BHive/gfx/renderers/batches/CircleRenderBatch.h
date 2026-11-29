@@ -33,9 +33,11 @@ namespace BHive
 
 		bool NeedsFlush(uint32_t vNeeded, uint32_t iNeeded) override;
 
-		void Flush(Renderer &renderer) override;
+		void Flush(FPass &pass) override;
 
 		bool IsActive() const override { return mIsActive; }
+
+		void GrowBatch() override { mBuffer->GrowBuffer(); }
 
 		VertexBatchBuffer<CircleVertex> &GetBuffer() { return *mBuffer; }
 

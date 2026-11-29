@@ -45,11 +45,13 @@ namespace BHive
 
 		void StartBatch() override;
 
-		void Flush(Renderer &renderer) override;
+		void Flush(FPass &pass) override;
 
 		void SetTextureBatch(TextureBatchData *texture_batch);
 
 		bool IsActive() const override { return mIsActive; }
+
+		void GrowBatch() override { mBuffer->GrowBuffer(); }
 
 		VertexBatchBuffer<TextVertex> &GetBuffer() { return *mBuffer; }
 

@@ -30,14 +30,13 @@ namespace BHive
 		mIsActive = true;
 	}
 
-	void LineRenderBatch::Flush(Renderer &renderer)
+	void LineRenderBatch::Flush(FPass &pass)
 	{
 		if (mBuffer->GetVertexCount() == 0)
 			return;
 
 		mBuffer->Upload();
 
-		auto &pass = renderer.GetActivePass();
 		pass.Emplace<CmdBindPipeline>()(mPipeline);
 		pass.Emplace<CmdSetLineWidth>()(glm::max(0.01f, mLineWidth));
 		pass.Emplace<CmdBindMaterial>()(&mLineMaterial);
@@ -53,6 +52,6 @@ namespace BHive
 
 	bool LineRenderBatch::IsFull(uint32_t vNeeded, uint32_t iNeeded)
 	{
-		return (mBuffer->GetVertexCount() + vNeeded) > sMaxVertexCount;
+		return (mBuffer->GetVertexCount() + vNeeded) > mBuffer->GetCapaity().VertexCapacity;
 	}
 } // namespace BHive

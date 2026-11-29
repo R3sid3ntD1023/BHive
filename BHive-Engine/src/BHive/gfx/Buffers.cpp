@@ -20,6 +20,11 @@ namespace BHive
 		RenderCommand::GetGraphicsAPI()->SetBufferData(mBufferID, data, size, offset);
 	}
 
+	void IndexBuffer::Resize(uint32_t newSize)
+	{
+		RenderCommand::GetGraphicsAPI()->ResizeBuffer(mBufferID, newSize);
+	}
+
 	void IndexBuffer::Clear()
 	{
 		RenderCommand::GetGraphicsAPI()->ClearBuffer(mBufferID);
@@ -41,6 +46,11 @@ namespace BHive
 		RenderCommand::GetGraphicsAPI()->SetBufferData(mBufferID, data, size, offset);
 	}
 
+	void VertexBuffer::Resize(uint32_t newSize)
+	{
+		RenderCommand::GetGraphicsAPI()->ResizeBuffer(mBufferID, newSize);
+	}
+
 	void VertexBuffer::Clear()
 	{
 		RenderCommand::GetGraphicsAPI()->ClearBuffer(mBufferID);
@@ -60,6 +70,12 @@ namespace BHive
 	void GeneralBuffer::SetData(const void *data, size_t size, uint32_t offset)
 	{
 		RenderCommand::GetGraphicsAPI()->SetBufferData(mBufferID, data, size, offset);
+	}
+
+	void GeneralBuffer::Resize(uint32_t newSize)
+	{
+
+		RenderCommand::GetGraphicsAPI()->ResizeBuffer(mBufferID, newSize);
 	}
 
 	void GeneralBuffer::Clear()

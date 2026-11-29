@@ -61,6 +61,12 @@ namespace BHive
 
 		void EndBatching();
 
+		template <typename Fn>
+		void SubmitImmediate(Fn &&fn)
+		{
+			mScheduler.SubmitImmediate(fn);
+		}
+
 		static Renderer &Get() { return *sInstance; }
 
 #pragma region RENDERGRAPH

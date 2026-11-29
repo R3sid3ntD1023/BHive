@@ -109,6 +109,7 @@ namespace BHive
 			t.Bindings.emplace_back(0, 0u, 1, EShaderStage::Fragment, EResourceType::CombinedImageSampler); // brdfLUT
 			t.Bindings.emplace_back(1, 0u, 1, EShaderStage::Fragment, EResourceType::CombinedImageSampler); // prefilter
 			t.Bindings.emplace_back(2, 0u, 1, EShaderStage::Fragment, EResourceType::CombinedImageSampler); // irradiance
+			t.Bindings.emplace_back(3, 0u, 1, EShaderStage::Fragment, EResourceType::CombinedImageSampler); // environment
 			t.BuildLayoutHash();
 			return t;
 		}();

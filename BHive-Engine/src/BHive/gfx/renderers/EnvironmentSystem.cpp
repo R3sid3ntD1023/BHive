@@ -12,18 +12,46 @@ namespace BHive
 
 	void EnvironmentSystem::SetHDR(Ref<Texture2D> hdr)
 	{
-		mPendingHDR = hdr;
+		if (mHDR == hdr && !mUseProceduralSky)
+			return;
+
+		mHDR = std::move(hdr);
+		mUseProceduralSky = false;
+		mDirty = static_cast<bool>(mHDR);
+	}
+
+	void EnvironmentSystem::SetProceduralSky(const FSkyBakeParameters &parameters)
+	{
+		mSkyParameters = parameters;
+		mUseProceduralSky = true;
 		mDirty = true;
 	}
 
-	void EnvironmentSystem::Update()
+	void EnvironmentSystem::UseHDR()
 	{
-		if (!mDirty || !mPendingHDR)
+		if (!mUseProceduralSky)
 			return;
 
-		mMaps = PMREMGenerator::GenerateEnvironmentMaps(mPendingHDR);
+		mUseProceduralSky = false;
+		mDirty = static_cast<bool>(mHDR);
+	}
 
-		mPendingHDR = {};
+	bool EnvironmentSystem::Update()
+	{
+		if (!mDirty)
+			return false;
+
+		if (mUseProceduralSky)
+			mMaps = PMREMGenerator::GenerateEnvironmentMaps(mSkyParameters);
+		else if (mHDR)
+			mMaps = PMREMGenerator::GenerateEnvironmentMaps(mHDR);
+		else
+		{
+			mDirty = false;
+			return false;
+		}
+
 		mDirty = false;
+		return true;
 	}
 } // namespace BHive

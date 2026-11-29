@@ -49,7 +49,7 @@ layout(set = SET_SHADOW, binding = 3) uniform sampler2DArrayShadow ShadowSpotMap
 layout(set = SET_MATERIAL, binding = 0) uniform sampler2D DiffuseMap;
 layout(set = SET_MATERIAL, binding = 1) uniform sampler2D EmissionMap;
 
-LambertMaterial GetMaterial(VS_OUT vs)
+LambertMaterial GetMaterial()
 {
 	vec4 diffuseColor = pc.DiffuseColor;
 	vec3 totalEmissiveRadiance = pc.Emission.rgb * pc.Emission.a;

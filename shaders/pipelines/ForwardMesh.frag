@@ -4,7 +4,7 @@ layout(location = 0) out vec4 fs_out;
 
 void main()
 {
-	Material mat = GetMaterial(vs_in);
+	Material mat = GetMaterial();
 
 	ReflectedLight reflected = ReflectedLight(vec3(0), vec3(0), vec3(0), vec3(0));
 

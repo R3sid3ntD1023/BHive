@@ -8,6 +8,7 @@
 
 namespace BHive
 {
+
 	struct BHIVE_API Line
 	{
 		glm::vec3 p0{};

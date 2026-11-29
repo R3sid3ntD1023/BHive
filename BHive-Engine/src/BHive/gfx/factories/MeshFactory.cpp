@@ -114,15 +114,20 @@ namespace BHive
 			}
 		}
 
-		for (unsigned i = 0; i < stacks * sectors + stacks; i++)
+		const unsigned stride = sectors + 1;
+		for (unsigned stack = 0; stack < stacks; stack++)
 		{
-			indices.push_back(i);
-			indices.push_back(i + stacks + 1);
-			indices.push_back(i + stacks);
+			for (unsigned sector = 0; sector < sectors; sector++)
+			{
+				const unsigned i = stack * stride + sector;
+				indices.push_back(i);
+				indices.push_back(i + 1);
+				indices.push_back(i + stride);
 
-			indices.push_back(i + stacks + 1);
-			indices.push_back(i);
-			indices.push_back(i + 1);
+				indices.push_back(i + 1);
+				indices.push_back(i + stride + 1);
+				indices.push_back(i + stride);
+			}
 		}
 
 		MeshUtils::CalculateTangentsAndBitTangents(vertices.data(), vertices.size());

@@ -38,7 +38,7 @@ namespace BHive
 		mIsActive = true;
 	}
 
-	void TextRenderBatch::Flush(Renderer &renderer)
+	void TextRenderBatch::Flush(FPass &pass)
 	{
 		if (mBuffer->GetIndexCount() == 0)
 			return;
@@ -48,7 +48,6 @@ namespace BHive
 		auto texture = mTextureBatch->GetTexture();
 		mMaterial.SetTexture("uTexture", {texture});
 
-		auto &pass = renderer.GetActivePass();
 		pass.Emplace<CmdBindPipeline>()(mPipeline);
 		pass.Emplace<CmdBindMaterial>()(&mMaterial);
 		pass.Emplace<CmdDrawIndexed>()(ETopologyMode::Triangles, mBuffer->GetVAO(), mBuffer->GetIndexCount());
@@ -63,6 +62,6 @@ namespace BHive
 
 	bool TextRenderBatch::IsFull(uint32_t vNeeded, uint32_t iNeeded)
 	{
-		return (mBuffer->GetIndexCount() + iNeeded) > sMaxIndexCount || (mBuffer->GetVertexCount() + vNeeded) > sMaxVertexCount;
+		return (mBuffer->GetIndexCount() + iNeeded) > mBuffer->GetCapaity().IndiceCapacity || (mBuffer->GetVertexCount() + vNeeded) > mBuffer->GetCapaity().VertexCapacity;
 	}
 } // namespace BHive

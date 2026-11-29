@@ -37,9 +37,9 @@ layout(push_constant) uniform MaterialInfo
 
 layout(set = SET_MATERIAL, binding = 0) uniform sampler2D EmissionMap;
 
-EmissiveMaterial GetMaterial(VS_OUT vs)
+EmissiveMaterial GetMaterial()
 {
-	vec2 texCoord = vs.Texcoord;
+	vec2 texCoord = vs_in.Texcoord;
 	vec3 totalEmissiveRadiance = pc.Emission.rgb * pc.Emission.a;
 	vec3 normal = normalize(vs_in.Normal);
 

@@ -63,6 +63,8 @@ namespace BHive
 
 		void ClearBuffer(uint32_t bufferID) override;
 
+		void ResizeBuffer(uint32_t bufferID, uint32_t newSize) override;
+
 	private:
 		void ExecuteFinalGraph(Graph &graph);
 

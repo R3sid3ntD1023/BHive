@@ -71,6 +71,8 @@ namespace BHive
 
 		void ResolveBufferTransitons();
 
+		bool IsPhaseActive() const { return mCurrentPhase != nullptr; }
+
 	private:
 		// global resources
 

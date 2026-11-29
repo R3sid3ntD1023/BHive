@@ -25,6 +25,14 @@ namespace BHive
 
 		void DeferPass(const std::string &name, EPassType type, std::function<void(FPass &)> fn);
 
+		template <typename Fn>
+		void SubmitImmediate(Fn &&fn)
+		{
+			ASSERT(mActivePass);
+			ASSERT(mActivePass->IsPhaseActive());
+			fn(*mActivePass);
+		}
+
 	private:
 		void DebugPass(const std::string &msg);
 
