@@ -14,7 +14,7 @@ shaders/.cache
 **.lib
 **.dll
 *.log
-config/Engine.ini
+**.ini
 
 #include
 !CMakeSettings.json
