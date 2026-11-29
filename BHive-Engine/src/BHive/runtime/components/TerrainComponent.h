@@ -5,13 +5,14 @@
 #include "runtime/Terrain.h"
 #include "gfx/renderers/RenderData.h"
 #include "gfx/mesh/StaticMesh.h"
+#include "runtime/navigation/INavSource.h"
 
 namespace BHive
 {
 	class Material;
 	class SkyMaterial;
 
-	struct BHIVE_API TerrainComponent : public ColliderComponent
+	struct BHIVE_API TerrainComponent : public ColliderComponent, public INavTerrainSource
 	{
 		TerrainComponent() = default;
 		TerrainComponent(const TerrainComponent &) = default;
@@ -24,11 +25,17 @@ namespace BHive
 
 		AssetHandle<Material> GetMaterial() { return mTerrainMaterial.Get(0); }
 
+		void Begin() override;
+
+		void End() override;
+
 		void OnRender(const FComponentRenderContext &context) override;
 
 		void Save(cereal::BinaryOutputArchive &ar) const override;
 
 		void Load(cereal::BinaryInputArchive &ar) override;
+
+		void Generate(NavigationGrid &grid) const override;
 
 		void *GetGeometry() override;
 

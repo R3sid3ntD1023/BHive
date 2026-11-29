@@ -26,6 +26,10 @@ namespace BHive
 
 		virtual void End() {};
 
+		virtual void OnEnable() {}
+
+		virtual void OnDisable() {}
+
 		virtual void Save(cereal::BinaryOutputArchive &ar) const;
 
 		virtual void Load(cereal::BinaryInputArchive &ar);

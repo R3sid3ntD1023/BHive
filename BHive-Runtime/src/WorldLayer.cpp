@@ -24,6 +24,21 @@
 
 namespace BHive
 {
+	struct OceanModifier : public INavModifier
+	{
+		void Apply(NavigationGrid &grid) const override
+		{
+			for (int y = 0; y < grid.height; ++y)
+			{
+				for (int x = 0; x < grid.width; ++x)
+				{
+					auto &cell = grid.GetCell(x, y);
+					if (cell.height <= 0.0f)
+						cell.walkable = false;
+				}
+			}
+		}
+	};
 
 	void WorldLayer::OnAttach(Application &app)
 	{
@@ -242,6 +257,73 @@ namespace BHive
 
 					mAudioComponent->Audio = handle;
 					mAudioComponent->Audio->Play();
+				}
+			}
+
+			static ContextHandle handle{};
+			static Ref<Material> mat = CreateRef<Material>("NavMesh.glsl");
+			static OceanModifier modifier;
+
+			mat->SetSurfaceType(Material::ESurfaceType::Transparent);
+			static int mode = 0;
+			static float alpha = .5f;
+
+			auto &navSystem = mCurrentWorld->GetNavigationSystem();
+
+			auto &grid = navSystem.GetGrid();
+
+			ImGui::SeparatorText("NavMesh");
+
+			if (Inspect().get().inspect("Mode", mode))
+			{
+				mat->SetParam("uMode", mode);
+			}
+
+			if (Inspect().get().inspect("Alpha", alpha))
+			{
+				mat->SetParam("uAlpha", alpha);
+			}
+
+			if (Inspect().get().inspect("Origin", grid.origin))
+				mat->SetParam("uOrigin", grid.origin);
+
+			Inspect().get().inspect("Width", grid.width);
+			Inspect().get().inspect("Height", grid.height);
+
+			if (Inspect().get().inspect("Cell Size", grid.cellSize))
+				mat->SetParam("uCellSize", grid.cellSize);
+
+			if (ImGui::Button("Bake NaveMesh"))
+			{
+				grid.Initialize();
+
+				navSystem.UnRegister(&modifier);
+				navSystem.Register(&modifier);
+
+				navSystem.ReBuild();
+
+				auto data = grid.BuildMesh();
+				mGridmesh = CreateRef<StaticMesh>(data);
+
+				if (!handle)
+				{
+
+					mat->SetParam("uMode", mode);
+					mat->SetParam("uAlpha", alpha);
+					mat->SetParam("uOrigin", grid.origin);
+					mat->SetParam("uCellSize", grid.cellSize);
+
+					MaterialTable materials{1};
+					materials.Set(0, mat);
+
+					FMeshSubmissionRequest r{};
+					r.Mesh = mGridmesh;
+					r.Materials = materials;
+					mRenderer->SubmitMesh(r, handle);
+				}
+				else
+				{
+					mRenderer->UpdateMesh(handle, mGridmesh);
 				}
 			}
 		}

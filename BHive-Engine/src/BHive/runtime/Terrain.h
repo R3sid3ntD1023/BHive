@@ -4,6 +4,7 @@
 #include "gfx/mesh/MeshData.h"
 #include "importers/TextureImporter.h"
 #include "asset/Asset.h"
+#include "navigation/IWorldQuery.h"
 
 namespace BHive
 {
@@ -60,7 +61,7 @@ namespace BHive
 
 	REFLECT_EXTERN(TerrainAsset)
 
-	class BHIVE_API Terrain
+	class BHIVE_API Terrain : public IWorldQuery
 	{
 	private:
 		/* data */
@@ -77,6 +78,8 @@ namespace BHive
 		glm::vec3 Normal(float x, float z) const;
 
 		bool IsWalkable(float x, float z) const;
+
+		uint32_t GetHalfSize() const override { return mAsset->Parameters.WorldHalfSize; }
 
 		FMeshData BuildMesh();
 

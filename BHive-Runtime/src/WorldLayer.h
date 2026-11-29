@@ -48,5 +48,6 @@ namespace BHive
 		struct AudioComponent *mAudioComponent;
 
 		Ref<GameObject> mDirectionalLight;
+		Ref<BaseMesh> mGridmesh;
 	};
 } // namespace BHive

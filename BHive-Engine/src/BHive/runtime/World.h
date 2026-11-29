@@ -4,6 +4,7 @@
 #include "core/Core.h"
 #include "core/math/Transform.h"
 #include "physics/HitResult.h"
+#include "systems/NavigationSystem.h"
 #include <entt/entt.hpp>
 
 namespace BHive
@@ -85,6 +86,8 @@ namespace BHive
 
 		const entt::registry &GetRegistry() const { return mRegistry; }
 
+		NavigationSystem &GetNavigationSystem() { return mNavigationSystem; }
+
 		REFLECTABLEV(Asset);
 
 	protected:
@@ -100,6 +103,7 @@ namespace BHive
 #pragma region SYSTEMS
 		Ref<struct PhysicsSystem> mPhysicsSystem;
 		Ref<struct RenderSystem> mRenderSystem;
+		NavigationSystem mNavigationSystem;
 #pragma endregion
 
 		friend class GameObject;

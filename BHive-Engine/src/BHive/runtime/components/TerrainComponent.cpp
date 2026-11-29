@@ -29,6 +29,18 @@ namespace BHive
 		MarkDirty();
 	}
 
+	void TerrainComponent::Begin()
+	{
+		ColliderComponent::Begin();
+		GetOwner()->GetWorld()->GetNavigationSystem().Register(this);
+	}
+
+	void TerrainComponent::End()
+	{
+		ColliderComponent::End();
+		GetOwner()->GetWorld()->GetNavigationSystem().UnRegister(this);
+	}
+
 	void TerrainComponent::OnRender(const FComponentRenderContext &context)
 	{
 		if (!mTerrainMesh)
@@ -74,6 +86,26 @@ namespace BHive
 	{
 		ColliderComponent::Load(ar);
 		ar(TerrainAsset, mTerrainMaterial);
+	}
+
+	void TerrainComponent::Generate(NavigationGrid &grid) const
+	{
+		for (int y = 0; y < grid.height; ++y)
+		{
+			for (int x = 0; x < grid.width; ++x)
+			{
+				auto &cell = grid.GetCell(x, y);
+
+				glm::vec3 p = grid.GridToWorld(x, y);
+
+				cell.height = mTerrain.Height(p.x, p.z);
+				cell.slope = mTerrain.Slope(p.x, p.z);
+				cell.walkable = mTerrain.IsWalkable(p.x, p.z);
+
+				p.y = cell.height;
+				cell.position = p;
+			}
+		}
 	}
 
 	void *TerrainComponent::GetGeometry()
