@@ -28,17 +28,19 @@ namespace BHive
 	{
 		void Apply(NavigationGrid &grid) const override
 		{
-			for (int y = 0; y < grid.height; ++y)
+			for (int y = 0; y < grid.Height; ++y)
 			{
-				for (int x = 0; x < grid.width; ++x)
+				for (int x = 0; x < grid.Width; ++x)
 				{
 					auto &cell = grid.GetCell(x, y);
-					if (cell.height <= 0.0f)
-						cell.walkable = false;
+					if (cell.Height <= 0.0f)
+						cell.Walkable = false;
 				}
 			}
 		}
 	};
+
+	UUID sGameObjectID{NullID_t{}};
 
 	void WorldLayer::OnAttach(Application &app)
 	{
@@ -110,11 +112,27 @@ namespace BHive
 
 		{
 			auto gameObject = mCurrentWorld->CreateGameObject("GameObject2");
+			sGameObjectID = gameObject->GetID();
+
 			auto p = gameObject->AddComponent<PhysicsComponent>();
 			p->Settings.BodyType = EBodyType::Dynamic;
 			p->Settings.InitialVelocity = {1.f, 0.f, 0.f};
 			gameObject->AddComponent<SphereColliderComponent>();
 			gameObject->GetComponent<TransformComponent>()->SetTransform({{0.f, 200.f, 0.f}});
+			auto bt = gameObject->AddComponent<BehaviorTreeComponent>();
+
+			try
+			{
+				Ref<BehaviorTreeAsset> asset = CreateRef<BehaviorTreeAsset>();
+				std::ifstream in(ENGINE_PATH "/../projects/DinoIsland/Trees/TestTree.json");
+				cereal::JSONInputArchive ar(in);
+				asset->Serialize(ar);
+				bt->TreeAsset = asset;
+			}
+			catch (const std::exception &e)
+			{
+				ASSERT(false, "{}", e.what());
+			}
 
 			auto smp = gameObject->AddComponent<StaticMeshComponent>();
 			smp->SetStaticMesh(meshID);
@@ -187,6 +205,15 @@ namespace BHive
 
 		mCurrentWorld->Begin();
 
+		auto &navSystem = mCurrentWorld->GetNavigationSystem();
+		auto &grid = navSystem.GetGrid();
+		grid.CellSize = 10.f;
+		grid.Width = 200;
+		grid.Height = 200;
+		grid.Origin = {1000, 1000};
+		grid.Initialize();
+		navSystem.ReBuild();
+
 		// Renderer::Get().Line.DrawPersistent(0.0f, [this](LineRenderer &line) { line.DrawGrid({}); });
 	}
 
@@ -199,6 +226,14 @@ namespace BHive
 		// auto &t = mDirectionalLight->GetLocalTransform();
 		// t.Rotation.x += dt * 10.0f;
 		// mDirectionalLight->SetLocalTransform(t);
+
+		if (sGameObjectID)
+		{
+			auto go = mCurrentWorld->GetGameObject(sGameObjectID);
+			auto bt = go->GetComponent<BehaviorTreeComponent>()->GetTreeInstance();
+			auto status = bt->GetStatus();
+			LOG_INFO("BTComponent Tree status {}", Node::ToString(status));
+		}
 	}
 
 	void WorldLayer::OnRender(Renderer &renderer)
@@ -269,8 +304,7 @@ namespace BHive
 			static float alpha = .5f;
 
 			auto &navSystem = mCurrentWorld->GetNavigationSystem();
-
-			auto &grid = navSystem.GetGrid();
+			static NavigationGrid grid = navSystem.GetGrid();
 
 			ImGui::SeparatorText("NavMesh");
 
@@ -284,24 +318,28 @@ namespace BHive
 				mat->SetParam("uAlpha", alpha);
 			}
 
-			if (Inspect().get().inspect("Origin", grid.origin))
-				mat->SetParam("uOrigin", grid.origin);
+			if (Inspect().get().inspect("Origin", grid.Origin))
+				mat->SetParam("uOrigin", grid.Origin);
 
-			Inspect().get().inspect("Width", grid.width);
-			Inspect().get().inspect("Height", grid.height);
+			Inspect().get().inspect("Width", grid.Width);
+			Inspect().get().inspect("Height", grid.Height);
 
-			if (Inspect().get().inspect("Cell Size", grid.cellSize))
-				mat->SetParam("uCellSize", grid.cellSize);
+			if (Inspect().get().inspect("Cell Size", grid.CellSize))
+				mat->SetParam("uCellSize", grid.CellSize);
 
-			if (ImGui::Button("Bake NaveMesh"))
+			if (ImGui::Button("Rebuild Navigation"))
 			{
 				grid.Initialize();
 
+				navSystem.GetGrid() = grid;
 				navSystem.UnRegister(&modifier);
 				navSystem.Register(&modifier);
 
 				navSystem.ReBuild();
+			}
 
+			if (ImGui::Button("Show NaveMesh"))
+			{
 				auto data = grid.BuildMesh();
 				mGridmesh = CreateRef<StaticMesh>(data);
 
@@ -310,8 +348,8 @@ namespace BHive
 
 					mat->SetParam("uMode", mode);
 					mat->SetParam("uAlpha", alpha);
-					mat->SetParam("uOrigin", grid.origin);
-					mat->SetParam("uCellSize", grid.cellSize);
+					mat->SetParam("uOrigin", grid.Origin);
+					mat->SetParam("uCellSize", grid.CellSize);
 
 					MaterialTable materials{1};
 					materials.Set(0, mat);

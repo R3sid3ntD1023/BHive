@@ -17,3 +17,4 @@
 #include "components/LightComponents.h"
 #include "components/InstancedStaticMeshComponent.h"
 #include "components/TerrainComponent.h"
+#include "components/BehaviorTreeComponent.h"

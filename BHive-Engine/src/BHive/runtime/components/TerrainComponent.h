@@ -5,7 +5,7 @@
 #include "runtime/Terrain.h"
 #include "gfx/renderers/RenderData.h"
 #include "gfx/mesh/StaticMesh.h"
-#include "runtime/navigation/INavSource.h"
+#include "ai/INavSource.h"
 
 namespace BHive
 {

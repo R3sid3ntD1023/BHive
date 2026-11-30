@@ -468,6 +468,9 @@ namespace BHive
 
 	void SceneRenderer::Resize(const glm::uvec2 &size)
 	{
+		if (!Framebuffer::IsValidFramebufferSize(size))
+			return;
+
 		mSize = size;
 
 		mFramebuffer.As<Framebuffer>()->Resize(size);

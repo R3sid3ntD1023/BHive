@@ -1,0 +1,45 @@
+{
+    "BlackboardKeys": [ "Target" ],
+    "Root": "dc55f210-9fdc-4ca7-a5cf-3c0542d40854",
+    "Nodes": [
+        {
+            "Type": "Root",
+            "ID": "dc55f210-9fdc-4ca7-a5cf-3c0542d40854",
+            "Children": [ "e4ac1070-b607-4434-879a-7d6ab34f0ea1" ],
+            "Properties": { "Props": [ { "key": "Name", "value": "Root" } ] }
+        },
+        {
+            "Type": "Sequence",
+            "ID": "e4ac1070-b607-4434-879a-7d6ab34f0ea1",
+            "Children": [ "dc7d2459-b03e-4384-bd4d-e42fda883644", "fdd96a7a-c51b-49c7-bc16-58f72389e04a" ],
+            "Properties": { "Props": [ { "key": "Name", "value": "Sequence" } ] }
+        },
+        {
+            "Type": "FindRandomReachablePoint",
+            "ID": "dc7d2459-b03e-4384-bd4d-e42fda883644",
+            "Children": [ ],
+            "Properties": {
+                "Props": [
+                    { "key": "Name", "value": "FindPoint" },
+                    { "key": "Target", "value": "Target" },
+                    { "key": "Radius", "value": "1000.0" }
+                ]
+            }
+        },
+        {
+            "Type": "MoveTo",
+            "ID": "fdd96a7a-c51b-49c7-bc16-58f72389e04a",
+            "Children": [ ],
+            "Properties": { "Props": [
+                    { "key": "Name", "value": "MoveTo" },
+                    { "key": "Target", "value": "Target" },
+                    { "key": "Speed", "value": "10.0" },
+                    { "key": "StopDistance", "value": "1.0" },
+                    { "key": "RepathInterval", "value": "0.5" },
+                    { "key": "RepathTargetDistance", "value": "2.0" },
+                    { "key": "FailCooldown", "value": "1.0" }
+                ]
+            }
+        }
+    ]
+}

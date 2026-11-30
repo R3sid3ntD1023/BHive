@@ -1,7 +1,7 @@
 #pragma once
 
-#include "runtime/navigation/NavigationGrid.h"
-#include "runtime/navigation/INavSource.h"
+#include "ai/NavigationGrid.h"
+#include "ai/INavSource.h"
 
 namespace BHive
 {

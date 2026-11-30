@@ -111,9 +111,6 @@ namespace BHive
 
 	void BloomMaterial::Resize(const glm::uvec2 &size)
 	{
-		if (size.x <= 0 || size.y <= 0)
-			return;
-
 		CalculateMipSizes(size);
 
 		mFramebuffers[0].As<Framebuffer>()->Resize(glm::max(size / 2u, glm::uvec2(1u)));

@@ -90,20 +90,20 @@ namespace BHive
 
 	void TerrainComponent::Generate(NavigationGrid &grid) const
 	{
-		for (int y = 0; y < grid.height; ++y)
+		for (int y = 0; y < grid.Height; ++y)
 		{
-			for (int x = 0; x < grid.width; ++x)
+			for (int x = 0; x < grid.Width; ++x)
 			{
 				auto &cell = grid.GetCell(x, y);
 
 				glm::vec3 p = grid.GridToWorld(x, y);
 
-				cell.height = mTerrain.Height(p.x, p.z);
-				cell.slope = mTerrain.Slope(p.x, p.z);
-				cell.walkable = mTerrain.IsWalkable(p.x, p.z);
+				cell.Height = mTerrain.Height(p.x, p.z);
+				cell.Slope = mTerrain.Slope(p.x, p.z);
+				cell.Walkable = mTerrain.IsWalkable(p.x, p.z);
 
-				p.y = cell.height;
-				cell.position = p;
+				p.y = cell.Height;
+				cell.Position = p;
 			}
 		}
 	}

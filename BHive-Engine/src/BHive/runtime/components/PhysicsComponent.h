@@ -58,6 +58,8 @@ namespace BHive
 
 		void SetVelocity(const glm::vec3 &velocity);
 
+		void SetVelocity(float x, float z);
+
 		void SetGravityEnabled(bool enabled);
 
 		glm::vec3 GetVelocity() const;

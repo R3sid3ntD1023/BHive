@@ -38,6 +38,9 @@ namespace BHive
 	GLFramebuffer::GLFramebuffer(const FramebufferSpecification &specification)
 		: mSpecification(specification)
 	{
+		if (!Framebuffer::IsValidFramebufferSize(specification.Size))
+			return;
+
 		auto count = specification.Attachments.GetColorAttachmentCount();
 		const auto &specs = mSpecification.Attachments.GetColorAttachments();
 
@@ -105,7 +108,7 @@ namespace BHive
 
 	void GLFramebuffer::Resize(const glm::uvec2 &newSize)
 	{
-		if (newSize.x <= 0 || newSize.y <= 0 || newSize.x > sMaxFramebufferSize || newSize.y > sMaxFramebufferSize)
+		if (Framebuffer::IsValidFramebufferSize(newSize))
 		{
 			LOG_WARN("Attempted to resize framebuffer to {}", newSize);
 			return;

@@ -52,6 +52,16 @@ namespace BHive
 		}
 	}
 
+	void PhysicsComponent::SetVelocity(float x, float z)
+	{
+
+		if (auto rb = Cast<physx::PxRigidDynamic>(mRigidBodyInstance))
+		{
+			auto y = GetVelocity().y;
+			rb->setLinearVelocity({x, y, z});
+		}
+	}
+
 	glm::vec3 PhysicsComponent::GetVelocity() const
 	{
 		if (auto rb = Cast<physx::PxRigidDynamic>(mRigidBodyInstance))

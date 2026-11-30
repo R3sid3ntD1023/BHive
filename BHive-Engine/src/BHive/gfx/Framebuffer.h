@@ -111,6 +111,7 @@ namespace BHive
 		virtual const FFramebufferTexture &GetColorAttachmentSpecs(uint32_t i) const = 0;
 
 		virtual const FFramebufferTexture &GetDepthAttachmentSpecs() const = 0;
-	};
 
+		static bool IsValidFramebufferSize(glm::uvec2 size) { return (size.x <= 0 || size.y <= 0 || size.x > 8192u || size.y > 8192u) == false; }
+	};
 } // namespace BHive

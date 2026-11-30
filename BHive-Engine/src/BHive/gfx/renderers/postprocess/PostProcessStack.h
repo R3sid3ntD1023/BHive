@@ -1,6 +1,7 @@
 #pragma once
 
 #include "PostProcessMaterial.h"
+#include "gfx/Framebuffer.h"
 
 namespace BHive
 {
@@ -48,32 +49,32 @@ namespace BHive
 
 		void Resize(const glm::uvec2 &size)
 		{
-			if (size.x <= 0 || size.y <= 0)
+			if (!Framebuffer::IsValidFramebufferSize(size))
 				return;
 
 			mSize = size;
-
-			for (auto &mat : mOrderedMaterials)
-			{
-				mat->Resize(size);
-			}
 		}
 
 		void Init(const glm::uvec2 &size)
 		{
-			if (size.x <= 0 || size.y <= 0)
+			if (!Framebuffer::IsValidFramebufferSize(size))
 				return;
 
 			mSize = size;
-
-			for (auto &mat : mOrderedMaterials)
-			{
-				mat->Init(size);
-			}
 		}
 
 		Ref<Texture> Build(Graph &graph, FPostProcessTextureSet &set)
 		{
+			if (!mInitialized)
+			{
+				for (auto &mat : mOrderedMaterials)
+				{
+					mat->Init(mSize);
+				}
+
+				mInitialized = true;
+			}
+
 			auto output = set.SceneColor;
 
 			for (auto &mat : mOrderedMaterials)
@@ -94,5 +95,6 @@ namespace BHive
 		std::vector<Ref<PostProcessMaterial>> mOrderedMaterials;
 		std::set<std::type_index> mUniqueMaterialIDs;
 		glm::uvec2 mSize{800, 600};
+		bool mInitialized = false;
 	};
 } // namespace BHive

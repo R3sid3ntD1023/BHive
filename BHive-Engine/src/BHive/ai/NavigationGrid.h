@@ -1,6 +1,5 @@
 #pragma once
 
-#include "IWorldQuery.h"
 #include "core/Core.h"
 #include "gfx/mesh/MeshData.h"
 #include <random>
@@ -9,21 +8,19 @@ namespace BHive
 {
 	struct NavCell
 	{
-		bool walkable;
-		float height;
-		float slope;
-		glm::vec3 position;
+		glm::vec3 Position;
+		float Height;
+		float Slope;
+		bool Walkable;
 	};
 
 	class BHIVE_API NavigationGrid
 	{
 	public:
-		int width = 0;
-		int height = 0;
-		float cellSize = 10.0f;
-		glm::vec2 origin{0, 0};
-
-		std::vector<NavCell> cells;
+		int Width = 0;
+		int Height = 0;
+		float CellSize = 10.0f;
+		glm::vec2 Origin{0, 0};
 
 		void Initialize();
 
@@ -40,7 +37,7 @@ namespace BHive
 
 		bool IsWalkable(int x, int y) const;
 
-		NavCell &GetCell(int x, int y) { return cells[y * width + x]; }
+		NavCell &GetCell(int x, int y) { return mCells[y * Width + x]; }
 
 		// Region id of a walkable cell (-1 if blocked); cells in the same region are mutually reachable.
 		int Region(int x, int y) const;
@@ -59,7 +56,8 @@ namespace BHive
 	private:
 		void BuildRegions() const;
 
-		mutable std::vector<int> m_regions;
-		mutable bool m_regionsDirty = true;
+		mutable std::vector<int> mRegions;
+		mutable bool mRegionsDirty = true;
+		std::vector<NavCell> mCells;
 	};
 } // namespace BHive

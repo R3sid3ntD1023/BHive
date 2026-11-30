@@ -34,9 +34,6 @@ namespace BHive
 
 	void AcesMaterial::Resize(const glm::uvec2 &size)
 	{
-		if (size.x <= 0 || size.y <= 0)
-			return;
-
 		mFramebuffer.As<Framebuffer>()->Resize(size);
 	}
 
