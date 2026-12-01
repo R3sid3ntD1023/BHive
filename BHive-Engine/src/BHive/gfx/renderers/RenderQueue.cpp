@@ -88,7 +88,8 @@ namespace BHive
 		ctx.Active = true;
 		ctx.Transform = request.Transform;
 		ctx.EntityID = request.EntityID;
-		// ctx.InstanceTransforms = request.InstanceTransforms;
+		ctx.IsInstanced = request.IsInstanced;
+		ctx.InstanceTransforms = request.InstanceTransforms;
 		ctx.VAO = mesh->GetVertexArray();
 		ctx.BaseVertex = mesh->GetBaseVertex();
 		ctx.BaseIndex = mesh->GetBaseIndex();

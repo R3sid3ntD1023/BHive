@@ -32,7 +32,6 @@ layout(std430, set = SET_OBJECT, binding = 1) buffer Draws
 
 layout(std430, set = SET_OBJECT, binding = 2) buffer Visible
 {
-    uint visibleCount;
     uint visibleIndices[];
 };
 
@@ -48,17 +47,11 @@ void main()
 
     bool visible = SphereFrustumIntersection(uCam.Frustum, s);
 
-    drawCommands[id].instanceCount = 0;
-    drawCommands[id].firstInstance = 0;
-    
     if(visible)   
     {
-        uint slot  = atomicAdd(visibleCount, 1);
-
-        visibleIndices[slot] = id;
-
-        drawCommands[id].instanceCount = 1;
-        drawCommands[id].firstInstance = slot;
+        uint drawCommandIndex = object.drawCommandIndex;
+        uint slot = atomicAdd(drawCommands[drawCommandIndex].instanceCount, 1);
+        visibleIndices[drawCommands[drawCommandIndex].firstInstance + slot] = id;
     }
     
 }

@@ -59,7 +59,7 @@ namespace BHive
 
 			vcp *= 2;
 			mVertexCPU.resize(vcp);
-			mVertexBuffer.As<VertexBuffer>()->Resize(vcp);
+			mVertexBuffer.As<VertexBuffer>()->Resize(vcp * sizeof(T));
 
 			LOG_INFO("Growing VertexBuffer: {}", vcp);
 
@@ -67,7 +67,7 @@ namespace BHive
 			{
 				icp *= 2;
 				mIndexCPU.resize(icp);
-				mIndexBuffer.As<IndexBuffer>()->Resize(icp);
+				mIndexBuffer.As<IndexBuffer>()->Resize(icp * sizeof(uint32_t));
 
 				LOG_INFO("Growing IndexBuffer: {}", icp);
 			}

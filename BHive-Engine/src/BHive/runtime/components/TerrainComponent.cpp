@@ -16,7 +16,7 @@ namespace BHive
 		mTerrainMesh = CreateRef<StaticMesh>(mTerrain.BuildMesh());
 
 		auto size = TerrainAsset->Parameters.WorldHalfSize;
-		Offset = glm::vec3(-size, 0, -size);
+		Offset = glm::vec3(-size, 0.0f, -size);
 
 		mDirtyFlags[0] = true;
 		MarkDirty();
@@ -31,6 +31,12 @@ namespace BHive
 
 	void TerrainComponent::Begin()
 	{
+		if (TerrainAsset)
+		{
+			const float size = TerrainAsset->Parameters.WorldHalfSize;
+			Offset = {-size, 0.0f, -size};
+		}
+
 		ColliderComponent::Begin();
 		GetOwner()->GetWorld()->GetNavigationSystem().Register(this);
 	}
@@ -121,27 +127,33 @@ namespace BHive
 		auto size = TerrainAsset->Parameters.WorldHalfSize;
 		auto scale = TerrainAsset->Parameters.Scale;
 		const auto &heights = TerrainAsset->Heights;
+		constexpr PxI32 maxHeightSample = 255;
 
 		std::vector<PxHeightFieldSample> samples(numRows * numCols);
-		for (uint32_t i = 0; i < numCols * numRows; i++)
+		for (uint32_t z = 0; z < numRows; ++z)
 		{
-			auto &s = samples[i];
-			s.height = heights[i];
-			s.materialIndex0 = 0;
-			s.materialIndex1 = 0;
+			for (uint32_t x = 0; x < numCols; ++x)
+			{
+				const uint32_t row = x;
+				const uint32_t column = z;
+				auto &sample = samples[row * numRows + column];
+				sample.height = static_cast<PxI16>(2 * static_cast<PxI32>(heights[z * numCols + x]) - maxHeightSample);
+				sample.materialIndex0 = 0;
+				sample.materialIndex1 = 0;
+			}
 		}
 
 		PxHeightFieldDesc hfDesc;
 		hfDesc.format = PxHeightFieldFormat::eS16_TM;
-		hfDesc.nbColumns = numCols;
-		hfDesc.nbRows = numRows;
+		hfDesc.nbColumns = numRows;
+		hfDesc.nbRows = numCols;
 		hfDesc.samples.data = samples.data();
 		hfDesc.flags = PxHeightFieldFlag::eNO_BOUNDARY_EDGES;
 		hfDesc.samples.stride = sizeof(PxHeightFieldSample);
 
 		PxHeightField *hf = PxCreateHeightField(hfDesc);
 
-		auto heightScale = scale / 32768.f;
+		auto heightScale = scale / float(maxHeightSample);
 		auto rowScale = (size * 2.f) / float(numCols - 1);
 		auto colScale = (size * 2.f) / float(numRows - 1);
 		return new physx::PxHeightFieldGeometry(hf, PxMeshGeometryFlags(), heightScale, rowScale, colScale);

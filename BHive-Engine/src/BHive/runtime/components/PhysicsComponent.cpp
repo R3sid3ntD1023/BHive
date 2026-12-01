@@ -62,6 +62,18 @@ namespace BHive
 		}
 	}
 
+	void PhysicsComponent::SetRotation(const glm::vec3 &rotation)
+	{
+		if (auto rb = Cast<physx::PxRigidDynamic>(mRigidBodyInstance))
+		{
+			auto transform = GetOwner()->GetWorldTransform();
+			transform.Rotation = rotation;
+			auto pose = rb->getGlobalPose();
+			pose.q = PhysicsUtils::Convert(transform).q;
+			rb->setGlobalPose(pose);
+		}
+	}
+
 	glm::vec3 PhysicsComponent::GetVelocity() const
 	{
 		if (auto rb = Cast<physx::PxRigidDynamic>(mRigidBodyInstance))

@@ -92,6 +92,12 @@ namespace BHive
 
 	void VulkanBuffer::Resize(uint32_t newSize)
 	{
+		if (newSize == mSize)
+			return;
+
+		const auto oldSize = mSize;
+		VulkanBackend::GetLogicalDevice().waitIdle();
+
 		std::vector<vk::raii::Buffer> oldBuffers;
 		std::vector<MemoryAllocation> allocations;
 		for (uint32_t i = 0; i < mBufferCount; i++)
@@ -102,10 +108,17 @@ namespace BHive
 
 		Initialize(newSize, mUsage, mLifeTime);
 
-		SingleTimeCommand cmd{};
-		vk::BufferCopy region(0, 0, mSize);
-		cmd.Get().copyBuffer(*oldBuffers[0], *mBuffers[0], region);
-		cmd.Get().copyBuffer(*oldBuffers[1], *mBuffers[1], region);
+		if (mLifeTime != EBufferLifetime::Dynamic)
+		{
+			const auto copySize = std::min<vk::DeviceSize>(oldSize, newSize);
+			if (copySize > 0)
+			{
+				SingleTimeCommand cmd{};
+				vk::BufferCopy region(0, 0, copySize);
+				cmd.Get().copyBuffer(*oldBuffers[0], *mBuffers[0], region);
+				cmd.Get().copyBuffer(*oldBuffers[1], *mBuffers[1], region);
+			}
+		}
 
 		for (uint32_t i = 0; i < mBufferCount; i++)
 		{

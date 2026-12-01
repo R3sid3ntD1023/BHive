@@ -22,8 +22,7 @@ layout(std430, set = SET_OBJECT, binding = 1) buffer ShadowDraws
 
 layout(std430 , set = SET_OBJECT, binding = 2) buffer ShadowVisibility
 {
-    uint visibleCount;
-    uint visibles[];
+    uint visibleIndices[];
 };
 
 
@@ -84,13 +83,10 @@ void main()
 
    
 
-    if(visible)   
+    if(visible)
     {
-        uint slot  = atomicAdd(visibleCount, 1);
-
-        visibles[slot] = id;
-
-        drawCommands[id].instanceCount = 1;
-        drawCommands[id].firstInstance = slot;
+        uint drawCommandIndex = object.drawCommandIndex;
+        uint slot = atomicAdd(drawCommands[drawCommandIndex].instanceCount, 1);
+        visibleIndices[drawCommands[drawCommandIndex].firstInstance + slot] = id;
     }
 }

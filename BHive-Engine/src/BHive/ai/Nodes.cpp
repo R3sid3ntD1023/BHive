@@ -251,8 +251,8 @@ namespace BHive
 
 		body->SetVelocity(dir.x * Speed, dir.z * Speed);
 
-		auto quat = glm::angleAxis(std::atan2(-dir.z, dir.x), glm::vec3(0, 1, 0));
-		transform.Rotation = glm::eulerAngles(quat);
+		auto quat = glm::angleAxis(std::atan2(-dir.x, -dir.z), glm::vec3(0, 1, 0));
+		body->SetRotation(glm::degrees(glm::eulerAngles(quat)));
 
 		return Node::State::Running;
 	}

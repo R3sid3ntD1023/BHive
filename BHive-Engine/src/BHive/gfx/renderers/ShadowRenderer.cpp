@@ -95,6 +95,26 @@ namespace BHive
 	{
 		const uint32_t objectCount = batch.InstanceCount();
 		const uint32_t groups = (objectCount + 255) / 256;
+		auto objectBufferSize = 16 + sizeof(ObjectData) * objectCount;
+		auto indirectBufferSize = sizeof(MultiDrawIndirectCommand) * batch.DrawCommands.size();
+		auto visibleBufferSize = sizeof(uint32_t) * objectCount;
+
+		auto objectSet = mObjectSet.As<ResourceSet>();
+		if (SceneRenderer::EnsureBufferCapacity(mObjectBuffer, mObjectBufferCapacity, objectBufferSize))
+		{
+			objectSet->SetBuffer(0, {});
+			objectSet->SetBuffer(0, mObjectBuffer);
+		}
+		if (SceneRenderer::EnsureBufferCapacity(mIndirectBuffer, mIndirectBufferCapacity, indirectBufferSize))
+		{
+			objectSet->SetBuffer(1, {});
+			objectSet->SetBuffer(1, mIndirectBuffer);
+		}
+		if (SceneRenderer::EnsureBufferCapacity(mVisibilityBuffer, mVisibilityBufferCapacity, visibleBufferSize))
+		{
+			objectSet->SetBuffer(2, {});
+			objectSet->SetBuffer(2, mVisibilityBuffer);
+		}
 
 		pass.BeginPhase(EPhaseType::Transfer);
 		pass.Emplace<CmdClearBuffer>()(mObjectBuffer);
@@ -159,7 +179,8 @@ namespace BHive
 					pass.BindResourceSet(mShadowSet);
 					pass.BindResourceSet(mObjectSet);
 					pass.Emplace<CmdBindMaterial>()(&mCullingMaterial);
-					pass.Emplace<CmdDispatch>()(groups, 1, 1);
+					if (groups > 0)
+						pass.Emplace<CmdDispatch>()(groups, 1, 1);
 					pass.EndPhase();
 
 					material.SetParam("LightIndex", MaterialParam{d});
@@ -206,7 +227,8 @@ namespace BHive
 					pass.BindResourceSet(mShadowSet);
 					pass.BindResourceSet(mObjectSet);
 					pass.Emplace<CmdBindMaterial>()(&mCullingMaterial);
-					pass.Emplace<CmdDispatch>()(groups, 1, 1);
+					if (groups > 0)
+						pass.Emplace<CmdDispatch>()(groups, 1, 1);
 					pass.EndPhase();
 
 					material.SetParam("LightIndex", MaterialParam{p});
@@ -249,7 +271,8 @@ namespace BHive
 				pass.BindResourceSet(mShadowSet);
 				pass.BindResourceSet(mObjectSet);
 				pass.Emplace<CmdBindMaterial>()(&mCullingMaterial);
-				pass.Emplace<CmdDispatch>()(groups, 1, 1);
+				if (groups > 0)
+					pass.Emplace<CmdDispatch>()(groups, 1, 1);
 				pass.EndPhase();
 
 				material.SetParam("LightIndex", MaterialParam{s});
@@ -422,6 +445,9 @@ namespace BHive
 		mObjectBuffer = BufferFactory::Create(OBJECT_BUFFER_SIZE, EBufferType::StorageBuffer);
 		mIndirectBuffer = BufferFactory::Create(DRAWCOMMAND_BUFFER_SIZE, EBufferType::IndirectBuffer | EBufferType::StorageBuffer);
 		mVisibilityBuffer = BufferFactory::Create(VISIBILITY_BUFFER_SIZE, EBufferType::StorageBuffer);
+		mObjectBufferCapacity = OBJECT_BUFFER_SIZE;
+		mIndirectBufferCapacity = DRAWCOMMAND_BUFFER_SIZE;
+		mVisibilityBufferCapacity = VISIBILITY_BUFFER_SIZE;
 	}
 
 	void ShadowRenderer::InitializeSets()

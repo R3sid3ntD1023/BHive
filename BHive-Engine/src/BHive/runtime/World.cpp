@@ -92,6 +92,10 @@ namespace BHive
 
 	void World::Update(float dt)
 	{
+		for (NoiseEvent &noise : mNoiseEvents)
+			noise.RemainingLifetime -= dt;
+		std::erase_if(mNoiseEvents, [](const NoiseEvent &noise) { return noise.RemainingLifetime <= 0.0f; });
+
 		if (mIsRunning)
 		{
 			if (!mIsPaused || mFrames-- > 0)
@@ -260,6 +264,16 @@ namespace BHive
 	bool World::RayCast(const glm::vec3 &start, const glm::vec3 &dir, float maxDistance, FHitResult &result, uint16_t categoryMasks)
 	{
 		return mPhysicsSystem->RayCast(start, dir, maxDistance, result, categoryMasks);
+	}
+
+	uint64_t World::EmitNoise(const glm::vec3 &position, float radius, const UUID &source, float lifetime)
+	{
+		if (radius <= 0.0f || lifetime <= 0.0f)
+			return 0;
+
+		const uint64_t id = mNextNoiseID++;
+		mNoiseEvents.push_back({id, position, radius, source, lifetime});
+		return id;
 	}
 
 	REFLECT(World)

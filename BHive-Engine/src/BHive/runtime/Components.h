@@ -18,3 +18,5 @@
 #include "components/InstancedStaticMeshComponent.h"
 #include "components/TerrainComponent.h"
 #include "components/BehaviorTreeComponent.h"
+#include "components/AIPerceptionComponent.h"
+#include "components/NoiseEmitterComponent.h"

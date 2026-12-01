@@ -36,6 +36,8 @@ namespace BHive
 
 		int32_t EntityID = -1;
 
+		bool IsInstanced = false;
+
 		std::vector<FTransform> InstanceTransforms;
 
 		std::vector<AnimTransform> BoneTransforms;
@@ -55,7 +57,9 @@ namespace BHive
 
 		int32_t EntityID = -1;
 
-		std::vector<glm::mat4> InstanceTransforms;
+		bool IsInstanced = false;
+
+		std::vector<FTransform> InstanceTransforms;
 
 		uint32_t BoneOffset = 0;
 
@@ -122,14 +126,14 @@ namespace BHive
 	{
 		glm::mat4 ModelMatrix{1.0f};				  // model matrix
 		glm::vec4 CenterRadius{0.f, 0.0f, 0.0f, 0.f}; // bounding sphere center.xyz + radius
-		uint32_t ID = 0;							  // which mesh this instance belongs to
+		uint32_t DrawCommandIndex = 0;
 		uint32_t BoneOffset = 0;					  // bone offset
 		glm::vec4 debugColor;
 	};
 
 #define MULTI_DRAW_INDIRECT_STRIDE sizeof(MultiDrawIndirectCommand)
 #define MAX_OBJECTS 100
-#define VISIBILITY_BUFFER_SIZE 4 + 4 * MAX_OBJECTS
+#define VISIBILITY_BUFFER_SIZE 4 * MAX_OBJECTS
 #define OBJECT_STRIDE sizeof(ObjectData)
 #define OBJECT_BUFFER_SIZE 16 + OBJECT_STRIDE *MAX_OBJECTS
 #define DRAWCOMMAND_BUFFER_SIZE MULTI_DRAW_INDIRECT_STRIDE *MAX_OBJECTS

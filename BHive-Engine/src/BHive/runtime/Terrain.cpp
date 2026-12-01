@@ -72,8 +72,9 @@ namespace BHive
 		x = std::min(x, res.x - 1);
 		z = std::min(z, res.y - 1);
 
-		uint16_t h = mAsset->Heights[z * res.x + x];
-		float normalized = float(h) / 32768.0f;
+		constexpr float maxHeightSample = 255.0f;
+		int16_t h = mAsset->Heights[z * res.x + x];
+		float normalized = float(h) / maxHeightSample;
 		return (normalized - 0.5f) * 2.0f * mAsset->Parameters.Scale;
 	}
 
@@ -298,7 +299,7 @@ namespace BHive
 				size_t src = (y * tex.Size.x + x) * 4;
 
 				uint8_t h8 = tex.Data[src];
-				asset.Heights[y * tex.Size.x + x] = static_cast<int16_t>(h8) * 128;
+				asset.Heights[y * tex.Size.x + x] = static_cast<int16_t>(h8);
 			}
 		}
 	}

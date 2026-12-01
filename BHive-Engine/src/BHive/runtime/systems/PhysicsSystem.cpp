@@ -144,7 +144,12 @@ namespace BHive
 
 		const auto &rb = mScene->getRenderBuffer();
 
-		for (physx::PxU32 i = 0; i < rb.getNbLines(); i++)
+		constexpr physx::PxU32 maxDebugLines = 10000;
+		constexpr physx::PxU32 maxDebugTriangles = 5000;
+		const auto lineCount = rb.getNbLines();
+		const auto lineStride = physx::PxMax(1u, (lineCount + maxDebugLines - 1) / maxDebugLines);
+
+		for (physx::PxU32 i = 0; i < lineCount; i += lineStride)
 		{
 			const auto &line = rb.getLines()[i];
 
@@ -154,7 +159,10 @@ namespace BHive
 			renderer.Line.DrawLine(p0, p1, color, {});
 		}
 
-		for (physx::PxU32 i = 0; i < rb.getNbTriangles(); i++)
+		const auto triangleCount = rb.getNbTriangles();
+		const auto triangleStride = physx::PxMax(1u, (triangleCount + maxDebugTriangles - 1) / maxDebugTriangles);
+
+		for (physx::PxU32 i = 0; i < triangleCount; i += triangleStride)
 		{
 			const auto &tri = rb.getTriangles()[i];
 			glm::vec3 p0 = {tri.pos0.x, tri.pos0.y, tri.pos0.z};

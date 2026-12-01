@@ -11,19 +11,62 @@ namespace BHive
 		MarkDirty();
 	}
 
+	void InstancedStaticMeshComponent::SetInstance(uint32_t index, const FTransform &transform)
+	{
+		if (index < mInstances.size())
+		{
+			mInstances[index] = transform;
+			MarkDirty();
+		}
+		else
+		{
+			LOG_WARN("InstancedStaticMeshComponent::SetInstance: Index {} is out of bounds (size: {})", index, mInstances.size());
+		}
+	}
+
 	void InstancedStaticMeshComponent::OnRender(const FComponentRenderContext &context)
 	{
 		auto mesh = GetStaticMesh();
+		if (!mesh && mRenderContext.ContextIndex != -1)
+		{
+			context.Scene.UpdateMesh(mRenderContext, nullptr);
+			mRenderContext = {};
+			mSubmittedMesh.reset();
+			return;
+		}
+
 		if (!mesh)
 			return;
 
-		FMeshSubmissionRequest request{};
-		request.Mesh = mesh.Get();
-		request.Materials = GetMaterials();
-		request.Transform = GetWorldTransform();
-		request.EntityID = context.EntityID;
-		request.InstanceTransforms = GetInstances();
-		context.Scene.SubmitMesh(request);
+		if (mRenderContext.ContextIndex == -1)
+		{
+			if (mInstances.empty())
+				return;
+
+			FMeshSubmissionRequest request{};
+			request.Mesh = mesh.Get();
+			request.Materials = GetMaterials();
+			request.Transform = GetWorldTransform();
+			request.EntityID = context.EntityID;
+			request.IsInstanced = true;
+			request.InstanceTransforms = GetInstances();
+			context.Scene.SubmitMesh(request, mRenderContext);
+			mSubmittedMesh = mesh.Get();
+			return;
+		}
+
+		if (context.IsDirty)
+		{
+			if (mSubmittedMesh != mesh.Get())
+			{
+				context.Scene.UpdateMesh(mRenderContext, mesh.Get());
+				mSubmittedMesh = mesh.Get();
+			}
+
+			context.Scene.UpdateTransform(mRenderContext, GetWorldTransform());
+			context.Scene.UpdateInstanceTransforms(mRenderContext, GetInstances());
+			context.Scene.UpdateMaterials(mRenderContext, GetMaterials());
+		}
 	}
 
 	void InstancedStaticMeshComponent::Save(cereal::BinaryOutputArchive &ar) const

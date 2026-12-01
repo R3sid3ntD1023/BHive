@@ -38,7 +38,6 @@ layout(std430, set = SET_OBJECT, binding = 1) readonly buffer Draws
 
 layout(std430, set = SET_OBJECT, binding = 2) readonly buffer Visible
 {
-    uint visibleCount;
     uint visibleIndices[];
 };
 

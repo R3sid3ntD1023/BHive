@@ -9,10 +9,10 @@
             "Properties": { "Props": [ { "key": "Name", "value": "Root" } ] }
         },
         {
-            "Type": "Sequence",
+            "Type": "MemSequence",
             "ID": "e4ac1070-b607-4434-879a-7d6ab34f0ea1",
             "Children": [ "dc7d2459-b03e-4384-bd4d-e42fda883644", "fdd96a7a-c51b-49c7-bc16-58f72389e04a" ],
-            "Properties": { "Props": [ { "key": "Name", "value": "Sequence" } ] }
+            "Properties": { "Props": [ { "key": "Name", "value": "MemSequence" } ] }
         },
         {
             "Type": "FindRandomReachablePoint",

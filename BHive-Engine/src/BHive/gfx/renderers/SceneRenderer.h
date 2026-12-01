@@ -91,6 +91,8 @@ namespace BHive
 
 		void UpdateTransform(ContextHandle requestHandle, const FTransform &t);
 
+		void UpdateInstanceTransforms(ContextHandle requestHandle, const std::vector<FTransform> &transforms);
+
 		void UpdateBones(ContextHandle handle, const std::vector<AnimTransform> &bones);
 
 		void UpdateMaterials(ContextHandle h, MaterialTable materials);
@@ -136,6 +138,8 @@ namespace BHive
 
 		void BindEnvironmentMaps();
 
+		static bool EnsureBufferCapacity(BufferPtr buffer, uint32_t &capacity, size_t requiredBytes);
+
 	private:
 		FRenderSettings mRenderSettings; // Render settings for the scene renderer
 
@@ -158,6 +162,12 @@ namespace BHive
 		std::array<BufferPtr, 2> mIndirectDrawBuffer;
 
 		std::array<BufferPtr, 2> mInstanceDataBuffer;
+
+		std::array<uint32_t, 2> mInstanceDataBufferCapacity{};
+
+		std::array<uint32_t, 2> mIndirectDrawBufferCapacity{};
+
+		std::array<uint32_t, 2> mVisibleBufferCapacity{};
 
 		BufferPtr mBoneBuffer;
 

@@ -20,7 +20,7 @@ struct ObjectData
 {	
 	mat4 model; //model matrix
 	vec4 center_radius;//bounding sphere center
-    uint id; // which mesh this instance belongs to	
+    uint drawCommandIndex;
 	uint boneOffset; // bone offset
 	vec4 debugcolor;
 };

@@ -2,6 +2,7 @@
 #include "core/math/Transform.h"
 #include "core/math/volumes/SphereVolume.h"
 #include "gfx/Camera.h"
+#include "gfx/BufferBase.h"
 #include "gfx/factories/GFXFactories.h"
 #include "gfx/mesh/SkeletalMesh.h"
 #include "gfx/Query.h"
@@ -48,6 +49,9 @@ namespace BHive
 			mInstanceDataBuffer[i] = BufferFactory::Create(OBJECT_BUFFER_SIZE, EBufferType::StorageBuffer, EBufferLifetime::Dynamic);
 			mIndirectDrawBuffer[i] = BufferFactory::Create(DRAWCOMMAND_BUFFER_SIZE, EBufferType::StorageBuffer | EBufferType::IndirectBuffer, EBufferLifetime::Dynamic);
 			mVisibleBuffer[i] = BufferFactory::Create(VISIBILITY_BUFFER_SIZE, EBufferType::StorageBuffer, EBufferLifetime::Dynamic);
+			mInstanceDataBufferCapacity[i] = OBJECT_BUFFER_SIZE;
+			mIndirectDrawBufferCapacity[i] = DRAWCOMMAND_BUFFER_SIZE;
+			mVisibleBufferCapacity[i] = VISIBILITY_BUFFER_SIZE;
 			mFrustrumOcclusionMaterial[i] = Material("FrustumOcclusion.glsl");
 		}
 		mFrustumMaterial = Material("Frustum.glsl");
@@ -157,6 +161,26 @@ namespace BHive
 			auto instanceBuffer = mInstanceDataBuffer[i];
 			auto visibilityBuffer = mVisibleBuffer[i];
 			auto indirectBuffer = mIndirectDrawBuffer[i];
+			auto objectBufferSize = 16 + sizeof(ObjectData) * instanceCount;
+			auto indirectBufferSize = sizeof(MultiDrawIndirectCommand) * batch.DrawCommands.size();
+			auto visibleBufferSize = sizeof(uint32_t) * instanceCount;
+
+			auto objectSetData = objectSets[i].As<ResourceSet>();
+			if (EnsureBufferCapacity(instanceBuffer, mInstanceDataBufferCapacity[i], objectBufferSize))
+			{
+				objectSetData->SetBuffer(0, {});
+				objectSetData->SetBuffer(0, instanceBuffer);
+			}
+			if (EnsureBufferCapacity(indirectBuffer, mIndirectDrawBufferCapacity[i], indirectBufferSize))
+			{
+				objectSetData->SetBuffer(1, {});
+				objectSetData->SetBuffer(1, indirectBuffer);
+			}
+			if (EnsureBufferCapacity(visibilityBuffer, mVisibleBufferCapacity[i], visibleBufferSize))
+			{
+				objectSetData->SetBuffer(2, {});
+				objectSetData->SetBuffer(2, visibilityBuffer);
+			}
 
 			auto &batchData = renderer.BeginPass("Set Batch Data", EPassType::OffScreen);
 			batchData.BeginPhase(EPhaseType::Transfer);
@@ -168,20 +192,20 @@ namespace BHive
 			batchData.EndPhase();
 			renderer.EndPass();
 
-			auto objectSet = objectSets[i];
 			// frustum pass
 
 			uint32_t groups = (instanceCount + 255) / 256;
 			auto &occlusionPass = renderer.BeginPass("Occlusion " + passNames[i], EPassType::OffScreen);
 			occlusionPass.BeginPhase(EPhaseType::Compute);
 			occlusionPass.BindResourceSet(mSceneSets.GlobalSet);
-			occlusionPass.BindResourceSet(objectSet);
+			occlusionPass.BindResourceSet(objectSets[i]);
 			occlusionPass.UseBuffer(indirectBuffer, EBufferUsage::StorageWrite);
 			occlusionPass.UseBuffer(visibilityBuffer, EBufferUsage::StorageWrite);
 			occlusionPass.UseBuffer(instanceBuffer, EBufferUsage::StorageRead);
 			occlusionPass.UseBuffer(mCameraUBO, EBufferUsage::UniformRead);
 			occlusionPass.Emplace<CmdBindMaterial>()(&mFrustrumOcclusionMaterial[i]);
-			occlusionPass.Emplace<CmdDispatch>()(groups, 1, 1);
+			if (groups > 0)
+				occlusionPass.Emplace<CmdDispatch>()(groups, 1, 1);
 			occlusionPass.EndPhase();
 			renderer.EndPass();
 
@@ -197,7 +221,7 @@ namespace BHive
 			/// Bind Sets
 			///-------------------------------------
 			pass.BindResourceSet(mSceneSets.GlobalSet);
-			pass.BindResourceSet(objectSet);
+			pass.BindResourceSet(objectSets[i]);
 			pass.BindResourceSet(mSceneSets.LightingSet);
 			pass.BindResourceSet(mSceneSets.ShadowSet);
 			pass.BindResourceSet(mSceneSets.ImageBasedLightingSet);
@@ -360,6 +384,15 @@ namespace BHive
 		ctx.Transform = t;
 	}
 
+	void SceneRenderer::UpdateInstanceTransforms(ContextHandle requestHandle, const std::vector<FTransform> &transforms)
+	{
+		if (!mRenderQueue->IsHandleValid(requestHandle))
+			return;
+
+		auto &ctx = mRenderQueue->ResolveContext(requestHandle);
+		ctx.InstanceTransforms = transforms;
+	}
+
 	void SceneRenderer::UpdateBones(ContextHandle handle, const std::vector<AnimTransform> &bones)
 	{
 		if (!mRenderQueue->IsHandleValid(handle))
@@ -400,6 +433,21 @@ namespace BHive
 		mRenderQueue->AddSubmissionsForMesh(requestHandle, mesh);
 
 		mRenderQueue->OnQueueChanged.Broadcast();
+	}
+
+	bool SceneRenderer::EnsureBufferCapacity(BufferPtr buffer, uint32_t &capacity, size_t requiredBytes)
+	{
+		if (requiredBytes <= capacity)
+			return false;
+
+		if (requiredBytes > std::numeric_limits<uint32_t>::max())
+			throw std::length_error("Render buffer exceeds the supported 32-bit size");
+
+		const auto grownCapacity = static_cast<uint64_t>(capacity) * 2;
+		const auto newCapacity = std::max<uint64_t>(grownCapacity, requiredBytes);
+		capacity = static_cast<uint32_t>(std::min<uint64_t>(newCapacity, std::numeric_limits<uint32_t>::max()));
+		buffer.As<BufferBase>()->Resize(capacity);
+		return true;
 	}
 
 	void SceneRenderer::InitPipelines()

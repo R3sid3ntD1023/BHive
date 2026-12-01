@@ -45,7 +45,7 @@ namespace BHive
 		Ref<class SkyMaterial> mSkyMaterial;
 
 		EditorAssetManager mAssetManager{"Assets"};
-		struct AudioComponent *mAudioComponent;
+		struct AudioComponent *mAudioComponent = nullptr;
 
 		Ref<GameObject> mDirectionalLight;
 		Ref<BaseMesh> mGridmesh;

@@ -95,6 +95,10 @@ namespace BHive
 		BufferPtr mIndirectBuffer;
 		BufferPtr mVisibilityBuffer;
 
+		uint32_t mObjectBufferCapacity = OBJECT_BUFFER_SIZE;
+		uint32_t mIndirectBufferCapacity = DRAWCOMMAND_BUFFER_SIZE;
+		uint32_t mVisibilityBufferCapacity = VISIBILITY_BUFFER_SIZE;
+
 		ResourceSetPtr mObjectSet;
 		ResourceSetPtr mShadowSet;
 

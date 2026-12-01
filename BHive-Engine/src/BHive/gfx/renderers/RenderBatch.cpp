@@ -35,25 +35,37 @@ namespace BHive
 					{
 						auto &ctx = mQueue->ResolveContext(submission->Context);
 						const auto &submesh = submission->SubMesh;
-						auto model = ctx.Transform;
-						auto transform = model * submesh.Transformation;
-						glm::vec3 worldCenter = transform.TransformPoint(submesh.Bounds.GetCenter());
-						float radius = submesh.Bounds.GetRadius() * glm::compMax(model.Scale);
-
-						auto &instance = ObjectDatas.emplace_back();
-						instance.CenterRadius = glm::vec4(worldCenter, radius);
-						instance.ModelMatrix = transform.ToMat4();
-						instance.ID = static_cast<uint32_t>(ObjectDatas.size() - 1);
-						instance.BoneOffset = ctx.BoneOffset;
-
 						auto &command = DrawCommands.emplace_back();
 						command.indexCount = submesh.IndexCount;
 						command.instanceCount = 0;
 						command.firstIndex = ctx.BaseIndex + submesh.StartIndex;
 						command.vertexOffset = static_cast<int32_t>(ctx.BaseVertex + submesh.StartVertex);
-						command.firstInstance = UINT32_MAX;
+						command.firstInstance = static_cast<uint32_t>(ObjectDatas.size());
+
+						const auto drawCommandIndex = static_cast<uint32_t>(DrawCommands.size() - 1);
+						auto appendInstance = [&](const FTransform &transform)
+						{
+							glm::vec3 worldCenter = transform.TransformPoint(submesh.Bounds.GetCenter());
+							float radius = submesh.Bounds.GetRadius() * glm::compMax(transform.Scale);
+
+							auto &instance = ObjectDatas.emplace_back();
+							instance.CenterRadius = glm::vec4(worldCenter, radius);
+							instance.ModelMatrix = transform.ToMat4();
+							instance.DrawCommandIndex = drawCommandIndex;
+							instance.BoneOffset = ctx.BoneOffset;
+						};
+
+						if (ctx.IsInstanced)
+						{
+							for (const auto &instanceTransform : ctx.InstanceTransforms)
+								appendInstance(ctx.Transform * instanceTransform * submesh.Transformation);
+						}
+						else
+						{
+							appendInstance(ctx.Transform * submesh.Transformation);
+						}
 					}
-					batch.CommandCount = static_cast<uint32_t>(batch.Submissions.size());
+					batch.CommandCount = static_cast<uint32_t>(DrawCommands.size()) - batch.FirstCommand;
 				}
 			}
 		}
@@ -75,6 +87,9 @@ namespace BHive
 
 				for (auto &[meshType, batch] : variants)
 				{
+					if (batch.CommandCount == 0)
+						continue;
+
 					pass.Emplace<CmdBindMaterial>()(material.get(), meshType);
 					uint32_t offset = batch.FirstCommand * sizeof(MultiDrawIndirectCommand);
 					pass.UseBuffer(indirect, EBufferUsage::IndirectRead);

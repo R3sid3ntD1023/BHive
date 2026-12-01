@@ -37,7 +37,7 @@ namespace BHive
 		flags |= ((linear & ELockAxis::AxisZ) != 0) ? BIT(2) : 0;
 		flags |= ((angular & ELockAxis::AxisX) != 0) ? BIT(3) : 0;
 		flags |= ((angular & ELockAxis::AxisY) != 0) ? BIT(4) : 0;
-		flags |= ((angular & ELockAxis::AxisX) != 0) ? BIT(5) : 0;
+		flags |= ((angular & ELockAxis::AxisZ) != 0) ? BIT(5) : 0;
 
 		return (physx::PxRigidDynamicLockFlags)flags;
 	}

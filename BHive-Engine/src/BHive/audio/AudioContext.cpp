@@ -56,4 +56,12 @@ namespace BHive
 		LOG_INFO("\t\tMono: {}", num_mono_sources);
 		LOG_INFO("\t\tStereo: {}", num_stereo_sources);
 	}
+
+	void AudioContext::SetListener(const FAudioListener &listener)
+	{
+		ALfloat listenerPos[] = {listener.Position.x, listener.Position.y, listener.Position.z};
+		ALfloat listenerOri[] = {listener.Forward.x, listener.Forward.y, listener.Forward.z, listener.Up.x, listener.Up.y, listener.Up.z};
+		alListenerfv(AL_POSITION, listenerPos);
+		alListenerfv(AL_ORIENTATION, listenerOri);
+	}
 } // namespace BHive

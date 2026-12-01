@@ -21,6 +21,8 @@
 #include "gfx/renderers/postprocess/ColorGradingMaterial.h"
 
 #include <Inspect.h>
+#include "audio/AudioContext.h"
+#include "core/subsystem/SubSystem.h"
 
 namespace BHive
 {
@@ -41,6 +43,7 @@ namespace BHive
 	};
 
 	UUID sGameObjectID{NullID_t{}};
+	OceanModifier modifier;
 
 	void WorldLayer::OnAttach(Application &app)
 	{
@@ -93,15 +96,10 @@ namespace BHive
 
 		if (handle)
 		{
-			auto audio = AssetHandle<AudioSource>(handle);
-
 			auto gameObject = mCurrentWorld->CreateGameObject("AudioGameObj");
 			gameObject->AddComponent<PhysicsComponent>();
 			gameObject->AddComponent<SphereColliderComponent>();
 			gameObject->GetComponent<TransformComponent>()->SetTransform({{0.f, 1.f, 0.f}});
-			mAudioComponent = gameObject->AddComponent<AudioComponent>();
-			mAudioComponent->AutoPlay = false;
-			mAudioComponent->Audio = audio;
 
 			auto sprite = CreateRef<Sprite>(texture, glm::vec2{0, 0}, glm::vec2{1, 1});
 			auto s = mAssetManager.RegisterAsset(sprite, "Sprite");
@@ -116,9 +114,30 @@ namespace BHive
 
 			auto p = gameObject->AddComponent<PhysicsComponent>();
 			p->Settings.BodyType = EBodyType::Dynamic;
+			p->Settings.AngularLockAxis = AxisXZ;
 			p->Settings.InitialVelocity = {1.f, 0.f, 0.f};
 			gameObject->AddComponent<SphereColliderComponent>();
 			gameObject->GetComponent<TransformComponent>()->SetTransform({{0.f, 200.f, 0.f}});
+			auto noise = gameObject->AddComponent<NoiseEmitterComponent>();
+			noise->Radius = 10.f;
+			noise->DebugDrawEnabled = true;
+
+			if (handle)
+			{
+				auto audio = AssetHandle<AudioSource>(handle);
+				audio->SetSpatial(true);
+				mAudioComponent = gameObject->AddComponent<AudioComponent>();
+				mAudioComponent->Audio = audio;
+				mAudioComponent->AutoPlay = true;
+			}
+
+			auto perception = gameObject->AddComponent<AIPerceptionComponent>();
+			perception->AddStimulus<SightStimulus>();
+			perception->AddStimulus<NoiseStimulus>();
+			perception->AddStimulus<TouchStimulus>();
+			perception->AddStimulus<DamageStimulus>();
+			perception->DebugDrawEnabled = true;
+
 			auto bt = gameObject->AddComponent<BehaviorTreeComponent>();
 
 			try
@@ -212,6 +231,8 @@ namespace BHive
 		grid.Height = 200;
 		grid.Origin = {1000, 1000};
 		grid.Initialize();
+
+		navSystem.Register(&modifier);
 		navSystem.ReBuild();
 
 		// Renderer::Get().Line.DrawPersistent(0.0f, [this](LineRenderer &line) { line.DrawGrid({}); });
@@ -234,6 +255,12 @@ namespace BHive
 			auto status = bt->GetStatus();
 			LOG_INFO("BTComponent Tree status {}", Node::ToString(status));
 		}
+
+		FAudioListener mAudioListener{};
+		mAudioListener.Position = glm::vec3(glm::inverse(mCamera.GetView())[3]);
+		mAudioListener.Forward = mCamera.GetForward();
+		mAudioListener.Up = mCamera.GetUp();
+		GetSubSystem<AudioContext>().SetListener(mAudioListener);
 	}
 
 	void WorldLayer::OnRender(Renderer &renderer)
@@ -285,19 +312,26 @@ namespace BHive
 			{
 				// Add your audio loading logic here
 				auto audioFile = Platform::OpenFile("Wav Files (*.wav)|*.wav|MP3 Files (*.mp3)|*.mp3|OGG Files (*.ogg)|*.ogg", "Open Audio File");
-				if (audioFile)
+				if (audioFile && mAudioComponent)
 				{
 					auto handle = mAssetManager.ImportAsset(audioFile);
-					mAudioComponent->Audio->Stop();
+					if (handle)
+					{
+						auto audio = AssetHandle<AudioSource>(handle);
+						audio->SetSpatial(true);
+						if (mAudioComponent->Audio)
+							mAudioComponent->Audio->Stop();
 
-					mAudioComponent->Audio = handle;
-					mAudioComponent->Audio->Play();
+						mAudioComponent->Audio = audio;
+						const auto position = mAudioComponent->GetWorldTransform().Translation;
+						audio->SetPosition(position.x, position.y, position.z);
+						audio->Play();
+					}
 				}
 			}
 
 			static ContextHandle handle{};
 			static Ref<Material> mat = CreateRef<Material>("NavMesh.glsl");
-			static OceanModifier modifier;
 
 			mat->SetSurfaceType(Material::ESurfaceType::Transparent);
 			static int mode = 0;

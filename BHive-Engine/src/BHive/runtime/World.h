@@ -3,6 +3,7 @@
 #include "asset/Asset.h"
 #include "core/Core.h"
 #include "core/math/Transform.h"
+#include "NoiseEvent.h"
 #include "physics/HitResult.h"
 #include "systems/NavigationSystem.h"
 #include <entt/entt.hpp>
@@ -78,6 +79,10 @@ namespace BHive
 
 		bool RayCast(const glm::vec3 &start, const glm::vec3 &dir, float maxDistance, FHitResult &result, uint16_t categoryMasks = 65535U);
 
+		uint64_t EmitNoise(const glm::vec3 &position, float radius, const UUID &source, float lifetime = 0.5f);
+
+		const std::vector<NoiseEvent> &GetNoiseEvents() const { return mNoiseEvents; }
+
 		bool IsRunning() const { return mIsRunning; }
 
 		bool IsPaused() const { return mIsPaused; }
@@ -95,6 +100,8 @@ namespace BHive
 		ObjectList mObjects;
 		EnTTList mEnttMap;
 		PendingDestroyQueue mDestroyQueue;
+		std::vector<NoiseEvent> mNoiseEvents;
+		uint64_t mNextNoiseID = 1;
 
 		bool mIsRunning = false;
 		bool mIsPaused = false;

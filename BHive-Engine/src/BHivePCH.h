@@ -13,12 +13,14 @@
 #include <iomanip>
 #include <iostream>
 #include <list>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <queue>
 #include <ranges>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <type_traits>
