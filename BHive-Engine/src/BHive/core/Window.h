@@ -42,6 +42,8 @@ namespace BHive
 
 		void SetTitle(const std::string &title);
 
+		bool ShouldClose() const;
+
 		static void PollEvents();
 
 		static void Init();

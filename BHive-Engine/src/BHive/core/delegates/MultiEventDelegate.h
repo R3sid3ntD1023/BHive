@@ -19,6 +19,7 @@ namespace BHive
 		void *Instance = nullptr;
 		std::weak_ptr<void> WeakPtr;
 		bool IsWeak = false;
+		bool IsStatic = false;
 		uint64_t Handle = 0;
 	};
 
@@ -38,9 +39,26 @@ namespace BHive
 			Entry e;
 			e.Priority = prio;
 			e.Instance = instance;
+			e.IsStatic = false;
 			e.IsWeak = false;
 
 			e.Invoke = [func](void *obj, TArgs... args) -> void { (static_cast<T *>(obj)->*func)(args...); };
+			e.Handle = GenerateNextHanldle();
+			mEntries.emplace_back(e);
+			Sort();
+
+			return e.Handle;
+		}
+
+		template <typename T>
+		MultiEventHandle AddStatic(void (*func)(TArgs...), EEventPriority prio = EEventPriority::NORMAL)
+		{
+			Entry e;
+			e.Priority = prio;
+			e.IsStatic = true;
+			e.IsWeak = false;
+
+			e.Invoke = [func](void *obj, TArgs... args) -> void { (*func)(args...); };
 			e.Handle = GenerateNextHanldle();
 			mEntries.emplace_back(e);
 			Sort();
@@ -55,6 +73,7 @@ namespace BHive
 			e.Priority = prio;
 			e.Instance = instance.get();
 			e.WeakPtr = instance;
+			e.IsStatic = false;
 			e.IsWeak = true;
 
 			e.Invoke = [func](void *obj, TArgs... args) -> void { (static_cast<T *>(obj)->*func)(args...); };

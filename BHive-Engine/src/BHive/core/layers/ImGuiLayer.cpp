@@ -85,13 +85,10 @@ namespace BHive
 		ImGuizmo::BeginFrame();
 	}
 
-	void ImGuiLayer::EndFrame()
+	void ImGuiLayer::EndFrame(glm::vec2 displaySize)
 	{
-		auto &window = Application::Get().GetWindow();
-		const auto &size = window.GetSize();
-
 		ImGuiIO &io = ImGui::GetIO();
-		io.DisplaySize = {(float)size.x, (float)size.y};
+		io.DisplaySize = {displaySize.x, displaySize.y};
 		io.DeltaTime = Time::DeltaTime();
 
 		ImGui::Render();

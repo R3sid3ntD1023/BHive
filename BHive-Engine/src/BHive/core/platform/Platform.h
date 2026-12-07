@@ -4,6 +4,8 @@
 
 namespace BHive
 {
+	class Window;
+
 	struct BHIVE_API Platform
 	{
 		struct FileInfo
@@ -26,6 +28,10 @@ namespace BHive
 		static FileInfo OpenFile(const char *filter, const char *title = "Open File");
 
 		static FileInfo SaveFile(const char *filter, const char *title = "Save File");
+
+		static FileInfo OpenFile(Window &window, const char *filter, const char *title = "Open File");
+
+		static FileInfo SaveFile(Window &window, const char *filter, const char *title = "Save File");
 
 		static FileInfo GetDirectory();
 

@@ -15,7 +15,7 @@ namespace BHive
 	class BHIVE_API Log
 	{
 	public:
-		static void Init();
+		static void Init(const std::string &filename = "BHive-Log.txt");
 
 		static std::shared_ptr<spdlog::logger> &GetLogger() { return sLogger; }
 

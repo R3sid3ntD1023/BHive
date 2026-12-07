@@ -29,6 +29,7 @@ namespace BHive
 		static void OnMouseMoved(GLFWwindow *, double x, double y);
 		static void OnFramebufferResized(GLFWwindow *, int w, int h);
 		static void OnJoyStick(int joyStick, int status);
+		static void OnDrop(GLFWwindow *window, int count, const char **paths);
 
 		static void OnJoyStickConnected(int joystick, int status);
 		static glm::vec2 GetJoyStickAxes(JoyStickAxisCode axis);

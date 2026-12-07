@@ -27,4 +27,20 @@ namespace BHive
 		unsigned x = 0;
 		unsigned y = 0;
 	};
+
+	class BHIVE_API WindowDropEvent : public Event
+	{
+
+		EVENT(WindowDropEvent, EventCategoryApplication)
+
+	public:
+		WindowDropEvent(int count, const char **paths)
+			: Count(count),
+			  Paths(paths)
+		{
+		}
+
+		int Count = 0;
+		const char **Paths = nullptr;
+	};
 } // namespace BHive

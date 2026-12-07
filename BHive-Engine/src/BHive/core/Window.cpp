@@ -142,6 +142,11 @@ namespace BHive
 		mState.Title = title;
 	}
 
+	bool Window::ShouldClose() const
+	{
+		return glfwWindowShouldClose(mWindow);
+	}
+
 	void Window::PollEvents()
 	{
 		glfwPollEvents();

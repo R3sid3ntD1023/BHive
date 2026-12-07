@@ -99,6 +99,12 @@ namespace BHive
 		}
 	}
 
+	void WindowInput::OnDrop(GLFWwindow *window, int count, const char **paths)
+	{
+		WindowDropEvent event(count, paths);
+		WindowEvent.Broadcast(event);
+	}
+
 	void WindowInput::OnJoyStickConnected(int joystick, int status)
 	{
 		switch (status)
@@ -198,6 +204,8 @@ namespace BHive
 		glfwSetFramebufferSizeCallback(window, OnFramebufferResized);
 
 		glfwSetWindowFocusCallback(window, OnWindowFocused);
+
+		glfwSetDropCallback(window, OnDrop);
 
 		glfwSetJoystickCallback(OnJoyStick);
 	}

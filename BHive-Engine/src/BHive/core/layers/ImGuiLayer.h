@@ -26,7 +26,7 @@ namespace BHive
 
 		virtual void BeginFrame();
 
-		virtual void EndFrame();
+		void EndFrame(glm::vec2 displaySize);
 
 		void SetColorsDark();
 
@@ -38,11 +38,11 @@ namespace BHive
 
 		static Ref<ImGuiLayer> Create(GLFWwindow *window);
 
-	protected:
 		virtual void Init();
 
 		virtual void Shutdown();
 
+	protected:
 		virtual void OnSubmitRenderData(ImDrawData *drawData) {};
 
 	private:

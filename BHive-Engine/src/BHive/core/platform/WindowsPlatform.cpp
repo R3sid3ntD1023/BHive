@@ -35,12 +35,22 @@ namespace BHive
 
 	Platform::FileInfo Platform::OpenFile(const char *filter, const char *title)
 	{
+		return OpenFile(Application::Get().GetWindow(), filter, title);
+	}
+
+	Platform::FileInfo Platform::SaveFile(const char *filter, const char *title)
+	{
+		return SaveFile(Application::Get().GetWindow(), filter, title);
+	}
+
+	Platform::FileInfo Platform::OpenFile(Window &window, const char *filter, const char *title)
+	{
 		OPENFILENAMEA ofn;
 		CHAR szFile[260] = {0};
 		CHAR currentDir[256] = {0};
 		ZeroMemory(&ofn, sizeof(OPENFILENAME));
 		ofn.lStructSize = sizeof(OPENFILENAME);
-		ofn.hwndOwner = glfwGetWin32Window((GLFWwindow *)Application::Get().GetWindow().GetNative());
+		ofn.hwndOwner = glfwGetWin32Window(window.GetNative());
 		ofn.lpstrFile = szFile;
 		ofn.lpstrTitle = title;
 		ofn.nMaxFile = sizeof(szFile);
@@ -56,14 +66,14 @@ namespace BHive
 		return {""};
 	}
 
-	Platform::FileInfo Platform::SaveFile(const char *filter, const char *title)
+	Platform::FileInfo Platform::SaveFile(Window &window, const char *filter, const char *title)
 	{
 		OPENFILENAMEA ofn;
 		CHAR szFile[260] = {0};
 		CHAR currentDir[256] = {0};
 		ZeroMemory(&ofn, sizeof(OPENFILENAME));
 		ofn.lStructSize = sizeof(OPENFILENAME);
-		ofn.hwndOwner = glfwGetWin32Window((GLFWwindow *)Application::Get().GetWindow().GetNative());
+		ofn.hwndOwner = glfwGetWin32Window(window.GetNative());
 		ofn.lpstrFile = szFile;
 		ofn.lpstrTitle = title;
 		ofn.nMaxFile = sizeof(szFile);

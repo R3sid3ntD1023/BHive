@@ -180,7 +180,7 @@ namespace BHive
 				layer->OnGuiRender();
 			}
 
-			mImGuiLayer->EndFrame();
+			mImGuiLayer->EndFrame(mMainWindow->GetSize());
 		}
 
 		mRenderer->EndFrame();
