@@ -17,9 +17,9 @@ namespace BHive
 		return CreateResource<VertexBuffer>(size, lifeTime, data, size);
 	}
 
-	BufferPtr BufferFactory::Create(size_t size, EBufferType usage, EBufferLifetime lifeTime, const void *data)
+	BufferPtr BufferFactory::Create(size_t size, EBufferType usage, EBufferLifetime lifeTime, const void *data, const char *debugName)
 	{
-		return CreateResource<GeneralBuffer>(size, usage, lifeTime, data, size);
+		return CreateResource<GeneralBuffer>(size, usage, lifeTime, data, debugName);
 	}
 
 	VertexArrayPtr VertexArrayFactory::Create()

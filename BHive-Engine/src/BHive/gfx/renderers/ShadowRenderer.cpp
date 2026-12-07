@@ -58,7 +58,7 @@ namespace BHive
 		mShadowMaterials[2] = Material("ShadowSpotLight.glsl");
 		mCullingMaterial = Material("ShadowCulling.glsl");
 
-		mShadowBuffer = BufferFactory::Create(sizeof(ShadowData), EBufferType::StorageBuffer);
+		mShadowBuffer = BufferFactory::Create(sizeof(ShadowData), EBufferType::StorageBuffer, EBufferLifetime::Dynamic, nullptr, "Shadow light data");
 
 		auto state = Pipeline::GetDefaultGraphicsPipelineState();
 		state.Blend.Enabled = false;
@@ -99,31 +99,34 @@ namespace BHive
 		auto indirectBufferSize = sizeof(MultiDrawIndirectCommand) * batch.DrawCommands.size();
 		auto visibleBufferSize = sizeof(uint32_t) * objectCount;
 
-		auto objectSet = mObjectSet.As<ResourceSet>();
-		if (SceneRenderer::EnsureBufferCapacity(mObjectBuffer, mObjectBufferCapacity, objectBufferSize))
+		if (objectCount > 0)
 		{
-			objectSet->SetBuffer(0, {});
-			objectSet->SetBuffer(0, mObjectBuffer);
-		}
-		if (SceneRenderer::EnsureBufferCapacity(mIndirectBuffer, mIndirectBufferCapacity, indirectBufferSize))
-		{
-			objectSet->SetBuffer(1, {});
-			objectSet->SetBuffer(1, mIndirectBuffer);
-		}
-		if (SceneRenderer::EnsureBufferCapacity(mVisibilityBuffer, mVisibilityBufferCapacity, visibleBufferSize))
-		{
-			objectSet->SetBuffer(2, {});
-			objectSet->SetBuffer(2, mVisibilityBuffer);
-		}
+			auto objectSet = mObjectSet.As<ResourceSet>();
+			if (SceneRenderer::EnsureBufferCapacity(mObjectBuffer, mObjectBufferCapacity, objectBufferSize))
+			{
+				objectSet->SetBuffer(0, {});
+				objectSet->SetBuffer(0, mObjectBuffer);
+			}
+			if (SceneRenderer::EnsureBufferCapacity(mIndirectBuffer, mIndirectBufferCapacity, indirectBufferSize))
+			{
+				objectSet->SetBuffer(1, {});
+				objectSet->SetBuffer(1, mIndirectBuffer);
+			}
+			if (SceneRenderer::EnsureBufferCapacity(mVisibilityBuffer, mVisibilityBufferCapacity, visibleBufferSize))
+			{
+				objectSet->SetBuffer(2, {});
+				objectSet->SetBuffer(2, mVisibilityBuffer);
+			}
 
-		pass.BeginPhase(EPhaseType::Transfer);
-		pass.Emplace<CmdClearBuffer>()(mObjectBuffer);
-		pass.Emplace<CmdClearBuffer>()(mIndirectBuffer);
-		pass.Emplace<CmdClearBuffer>()(mVisibilityBuffer);
-		pass.Emplace<CmdSetBufferData>()(mObjectBuffer, &objectCount, sizeof(uint32_t));
-		pass.Emplace<CmdSetBufferData>()(mObjectBuffer, batch.ObjectDatas.data(), sizeof(ObjectData) * objectCount, 16U);
-		pass.Emplace<CmdSetBufferData>()(mIndirectBuffer, batch.DrawCommands.data(), sizeof(MultiDrawIndirectCommand) * batch.DrawCommands.size());
-		pass.EndPhase();
+			pass.BeginPhase(EPhaseType::Transfer);
+			pass.Emplace<CmdClearBuffer>()(mObjectBuffer);
+			pass.Emplace<CmdClearBuffer>()(mIndirectBuffer);
+			pass.Emplace<CmdClearBuffer>()(mVisibilityBuffer);
+			pass.Emplace<CmdSetBufferData>()(mObjectBuffer, &objectCount, sizeof(uint32_t));
+			pass.Emplace<CmdSetBufferData>()(mObjectBuffer, batch.ObjectDatas.data(), sizeof(ObjectData) * objectCount, 16U);
+			pass.Emplace<CmdSetBufferData>()(mIndirectBuffer, batch.DrawCommands.data(), sizeof(MultiDrawIndirectCommand) * batch.DrawCommands.size());
+			pass.EndPhase();
+		}
 
 		pass.BeginPhase(EPhaseType::Transfer);
 		pass.Emplace<CmdSetBufferData>()(mShadowBuffer, &mShadowData, sizeof(ShadowData));
@@ -165,23 +168,25 @@ namespace BHive
 			{
 				for (uint32_t c = 0; c < sCascadeCount; ++c)
 				{
-					pass.BeginPhase(EPhaseType::Transfer);
-					pass.Emplace<CmdSetBufferData>()(mIndirectBuffer, batch.DrawCommands.data(), sizeof(MultiDrawIndirectCommand) * batch.DrawCommands.size());
-					pass.Emplace<CmdClearBuffer>()(mVisibilityBuffer);
-					pass.EndPhase();
-
-					mCullingMaterial.SetParam("LightIndex", MaterialParam{d});
-					mCullingMaterial.SetParam("LightFace", MaterialParam{c});
-					pass.BeginPhase(EPhaseType::Compute);
-					pass.UseBuffer(mIndirectBuffer, EBufferUsage::StorageWrite);
-					pass.UseBuffer(mVisibilityBuffer, EBufferUsage::StorageWrite);
-					pass.UseBuffer(mObjectBuffer, EBufferUsage::StorageRead);
-					pass.BindResourceSet(mShadowSet);
-					pass.BindResourceSet(mObjectSet);
-					pass.Emplace<CmdBindMaterial>()(&mCullingMaterial);
 					if (groups > 0)
+					{
+						pass.BeginPhase(EPhaseType::Transfer);
+						pass.Emplace<CmdSetBufferData>()(mIndirectBuffer, batch.DrawCommands.data(), sizeof(MultiDrawIndirectCommand) * batch.DrawCommands.size());
+						pass.Emplace<CmdClearBuffer>()(mVisibilityBuffer);
+						pass.EndPhase();
+
+						mCullingMaterial.SetParam("LightIndex", MaterialParam{d});
+						mCullingMaterial.SetParam("LightFace", MaterialParam{c});
+						pass.BeginPhase(EPhaseType::Compute);
+						pass.UseBuffer(mIndirectBuffer, EBufferUsage::StorageWrite);
+						pass.UseBuffer(mVisibilityBuffer, EBufferUsage::StorageWrite);
+						pass.UseBuffer(mObjectBuffer, EBufferUsage::StorageRead);
+						pass.BindResourceSet(mShadowSet);
+						pass.BindResourceSet(mObjectSet);
+						pass.Emplace<CmdBindMaterial>()(&mCullingMaterial);
 						pass.Emplace<CmdDispatch>()(groups, 1, 1);
-					pass.EndPhase();
+						pass.EndPhase();
+					}
 
 					material.SetParam("LightIndex", MaterialParam{d});
 					material.SetParam("CascadeIndex", MaterialParam{c});
@@ -214,22 +219,24 @@ namespace BHive
 
 				for (uint32_t face = 0; face < 6; ++face)
 				{
-					mCullingMaterial.SetParam("LightFace", face);
-					pass.BeginPhase(EPhaseType::Transfer);
-					pass.Emplace<CmdSetBufferData>()(mIndirectBuffer, batch.DrawCommands.data(), sizeof(MultiDrawIndirectCommand) * batch.DrawCommands.size());
-					pass.Emplace<CmdClearBuffer>()(mVisibilityBuffer);
-					pass.EndPhase();
-
-					pass.BeginPhase(EPhaseType::Compute);
-					pass.UseBuffer(mIndirectBuffer, EBufferUsage::StorageWrite);
-					pass.UseBuffer(mVisibilityBuffer, EBufferUsage::StorageWrite);
-					pass.UseBuffer(mObjectBuffer, EBufferUsage::StorageRead);
-					pass.BindResourceSet(mShadowSet);
-					pass.BindResourceSet(mObjectSet);
-					pass.Emplace<CmdBindMaterial>()(&mCullingMaterial);
 					if (groups > 0)
+					{
+						mCullingMaterial.SetParam("LightFace", face);
+						pass.BeginPhase(EPhaseType::Transfer);
+						pass.Emplace<CmdSetBufferData>()(mIndirectBuffer, batch.DrawCommands.data(), sizeof(MultiDrawIndirectCommand) * batch.DrawCommands.size());
+						pass.Emplace<CmdClearBuffer>()(mVisibilityBuffer);
+						pass.EndPhase();
+
+						pass.BeginPhase(EPhaseType::Compute);
+						pass.UseBuffer(mIndirectBuffer, EBufferUsage::StorageWrite);
+						pass.UseBuffer(mVisibilityBuffer, EBufferUsage::StorageWrite);
+						pass.UseBuffer(mObjectBuffer, EBufferUsage::StorageRead);
+						pass.BindResourceSet(mShadowSet);
+						pass.BindResourceSet(mObjectSet);
+						pass.Emplace<CmdBindMaterial>()(&mCullingMaterial);
 						pass.Emplace<CmdDispatch>()(groups, 1, 1);
-					pass.EndPhase();
+						pass.EndPhase();
+					}
 
 					material.SetParam("LightIndex", MaterialParam{p});
 					material.SetParam("LightFace", MaterialParam{face});
@@ -258,22 +265,24 @@ namespace BHive
 
 			for (uint32_t s = 0; s < count; ++s)
 			{
-				pass.BeginPhase(EPhaseType::Transfer);
-				pass.Emplace<CmdSetBufferData>()(mIndirectBuffer, batch.DrawCommands.data(), sizeof(MultiDrawIndirectCommand) * batch.DrawCommands.size());
-				pass.Emplace<CmdClearBuffer>()(mVisibilityBuffer);
-				pass.EndPhase();
-
-				mCullingMaterial.SetParam("LightIndex", MaterialParam{s});
-				pass.BeginPhase(EPhaseType::Compute);
-				pass.UseBuffer(mIndirectBuffer, EBufferUsage::StorageWrite);
-				pass.UseBuffer(mVisibilityBuffer, EBufferUsage::StorageWrite);
-				pass.UseBuffer(mObjectBuffer, EBufferUsage::StorageRead);
-				pass.BindResourceSet(mShadowSet);
-				pass.BindResourceSet(mObjectSet);
-				pass.Emplace<CmdBindMaterial>()(&mCullingMaterial);
 				if (groups > 0)
+				{
+					pass.BeginPhase(EPhaseType::Transfer);
+					pass.Emplace<CmdSetBufferData>()(mIndirectBuffer, batch.DrawCommands.data(), sizeof(MultiDrawIndirectCommand) * batch.DrawCommands.size());
+					pass.Emplace<CmdClearBuffer>()(mVisibilityBuffer);
+					pass.EndPhase();
+
+					mCullingMaterial.SetParam("LightIndex", MaterialParam{s});
+					pass.BeginPhase(EPhaseType::Compute);
+					pass.UseBuffer(mIndirectBuffer, EBufferUsage::StorageWrite);
+					pass.UseBuffer(mVisibilityBuffer, EBufferUsage::StorageWrite);
+					pass.UseBuffer(mObjectBuffer, EBufferUsage::StorageRead);
+					pass.BindResourceSet(mShadowSet);
+					pass.BindResourceSet(mObjectSet);
+					pass.Emplace<CmdBindMaterial>()(&mCullingMaterial);
 					pass.Emplace<CmdDispatch>()(groups, 1, 1);
-				pass.EndPhase();
+					pass.EndPhase();
+				}
 
 				material.SetParam("LightIndex", MaterialParam{s});
 				pass.BeginPhase(EPhaseType::Graphics);
@@ -442,9 +451,9 @@ namespace BHive
 
 	void ShadowRenderer::InitializeBuffers()
 	{
-		mObjectBuffer = BufferFactory::Create(OBJECT_BUFFER_SIZE, EBufferType::StorageBuffer);
-		mIndirectBuffer = BufferFactory::Create(DRAWCOMMAND_BUFFER_SIZE, EBufferType::IndirectBuffer | EBufferType::StorageBuffer);
-		mVisibilityBuffer = BufferFactory::Create(VISIBILITY_BUFFER_SIZE, EBufferType::StorageBuffer);
+		mObjectBuffer = BufferFactory::Create(OBJECT_BUFFER_SIZE, EBufferType::StorageBuffer, EBufferLifetime::Dynamic, nullptr, "Shadow object data");
+		mIndirectBuffer = BufferFactory::Create(DRAWCOMMAND_BUFFER_SIZE, EBufferType::IndirectBuffer | EBufferType::StorageBuffer, EBufferLifetime::Dynamic, nullptr, "Shadow indirect commands");
+		mVisibilityBuffer = BufferFactory::Create(VISIBILITY_BUFFER_SIZE, EBufferType::StorageBuffer, EBufferLifetime::Dynamic, nullptr, "Shadow visibility");
 		mObjectBufferCapacity = OBJECT_BUFFER_SIZE;
 		mIndirectBufferCapacity = DRAWCOMMAND_BUFFER_SIZE;
 		mVisibilityBufferCapacity = VISIBILITY_BUFFER_SIZE;

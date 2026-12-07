@@ -138,10 +138,10 @@ namespace BHive
 		return textureID;
 	}
 
-	void VulkanRendererAPI::CreateBuffer(uint32_t &id, EBufferType type, EBufferLifetime lifeTime, size_t size, const char *debugName)
+	void VulkanRendererAPI::CreateBuffer(uint32_t &id, EBufferType type, EBufferLifetime lifeTime, size_t size, const void *data, const char *debugName)
 	{
 		id = mBuffers.Create(VulkanBackend::GetLogicalDevice());
-		mBuffers.Get(id)->Initialize(size, ToVkBufferType(type), lifeTime);
+		mBuffers.Get(id)->Initialize(size, data, ToVkBufferType(type), lifeTime);
 	}
 
 	void VulkanRendererAPI::DeleteBuffer(uint32_t &bufferID)

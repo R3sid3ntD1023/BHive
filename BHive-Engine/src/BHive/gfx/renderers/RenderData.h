@@ -45,6 +45,7 @@ namespace BHive
 
 	struct FMeshSubmissionContext
 	{
+		Ref<BaseMesh> Mesh;
 		VertexArrayPtr VAO;
 		uint32_t BaseVertex = 0;
 		uint32_t BaseIndex = 0;

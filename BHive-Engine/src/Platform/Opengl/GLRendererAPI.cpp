@@ -11,6 +11,7 @@
 #include <GLFW/glfw3.h>
 #include <glad/glad.h>
 #include <imgui_impl_opengl3.h>
+#include <cstdio>
 
 namespace BHive
 {
@@ -385,6 +386,12 @@ namespace BHive
 		auto source_name = get_debug_source_name(source);
 		auto type_name = get_debug_type_name(type);
 
+		if (type == GL_DEBUG_TYPE_PERFORMANCE)
+		{
+			LOG_WARN("{} {} {} {}", id, source_name, type_name, message);
+			return;
+		}
+
 		switch (severity)
 		{
 		case GL_DEBUG_SEVERITY_HIGH:
@@ -617,13 +624,21 @@ namespace BHive
 		}
 	}
 
-	void GLRendererAPI::CreateBuffer(uint32_t &id, EBufferType type, EBufferLifetime lifeTime, size_t size, const char *debugName)
+	void GLRendererAPI::CreateBuffer(uint32_t &id, EBufferType type, EBufferLifetime lifeTime, size_t size, const void *data, const char *debugName)
 	{
 		glCreateBuffers(1, &id);
 
-		auto usage = lifeTime == EBufferLifetime::Static ? GL_STATIC_DRAW : GL_STREAM_DRAW;
+		auto usage = lifeTime == EBufferLifetime::Static ? GL_STATIC_DRAW : GL_DYNAMIC_DRAW;
 
-		glNamedBufferData(id, size, nullptr, usage);
+		glNamedBufferData(id, size, data, usage);
+
+		char fallbackLabel[48];
+		if (!debugName || !*debugName)
+		{
+			std::snprintf(fallbackLabel, sizeof(fallbackLabel), "Buffer %u (type %u)", id, static_cast<uint32_t>(type));
+			debugName = fallbackLabel;
+		}
+		glObjectLabel(GL_BUFFER, id, -1, debugName);
 	}
 
 	void GLRendererAPI::DeleteBuffer(uint32_t &bufferID)

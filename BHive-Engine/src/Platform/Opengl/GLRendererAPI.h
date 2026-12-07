@@ -55,7 +55,7 @@ namespace BHive
 
 		void SetTextureData(uint32_t textureID, const void *data, size_t size, ImageCopyRegion region, ImageSubresourceRange range) override;
 
-		void CreateBuffer(uint32_t &id, EBufferType type, EBufferLifetime lifeTime, size_t size, const char *debugName = nullptr) override;
+		void CreateBuffer(uint32_t &id, EBufferType type, EBufferLifetime lifeTime, size_t size, const void *data, const char *debugName) override;
 
 		void DeleteBuffer(uint32_t &bufferID) override;
 

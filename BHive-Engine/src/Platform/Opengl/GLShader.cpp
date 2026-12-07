@@ -180,7 +180,9 @@ namespace BHive
 			GLuint buffer = 0;
 			glCreateBuffers(1, &buffer);
 			std::vector<std::byte> initialData(bufferSize, std::byte{0});
-			glNamedBufferData(buffer, static_cast<GLsizeiptr>(bufferSize), initialData.data(), GL_STREAM_DRAW);
+			glNamedBufferData(buffer, static_cast<GLsizeiptr>(bufferSize), initialData.data(), GL_DYNAMIC_DRAW);
+			const std::string debugName = GetName() + " push constants " + range.Name;
+			glObjectLabel(GL_BUFFER, buffer, static_cast<GLsizei>(debugName.size()), debugName.c_str());
 
 			mPushConstantBuffers.push_back({buffer, binding, static_cast<size_t>(range.Offset), range.Size, bufferSize});
 		}
@@ -202,7 +204,7 @@ namespace BHive
 				pushConstant.Buffer,
 				static_cast<GLsizeiptr>(pushConstant.BufferSize),
 				uploadData.data(),
-				GL_STREAM_DRAW
+				GL_DYNAMIC_DRAW
 			);
 			glBindBufferBase(GL_UNIFORM_BUFFER, pushConstant.Binding, pushConstant.Buffer);
 		}

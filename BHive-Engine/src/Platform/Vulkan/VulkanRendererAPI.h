@@ -69,14 +69,14 @@ namespace BHive
 
 		void SetTextureData(uint32_t textureID, const void *data, size_t size, ImageCopyRegion region, ImageSubresourceRange range) override;
 
-		void CreateBuffer(uint32_t &id, EBufferType type, EBufferLifetime lifeTime, size_t size, const char *debugName = nullptr) override;
+		void CreateBuffer(uint32_t &id, EBufferType type, EBufferLifetime lifeTime, size_t size, const void *data, const char *debugName) override;
 
 		void DeleteBuffer(uint32_t &bufferID) override;
 
 		void SetBufferData(uint32_t bufferID, const void *data, size_t size, uint32_t offset) override;
 
 		void ClearBuffer(uint32_t bufferID) override;
-		
+
 		void ResizeBuffer(uint32_t bufferID, uint32_t newSize) override;
 
 		VulkanImage *GetTexture(uint32_t textureID);

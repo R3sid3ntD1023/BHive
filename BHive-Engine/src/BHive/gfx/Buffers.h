@@ -67,7 +67,7 @@ namespace BHive
 	class BHIVE_API GeneralBuffer : public BufferBase
 	{
 	public:
-		GeneralBuffer(size_t _bufSize, EBufferType type, EBufferLifetime lifeTime, const void *data, size_t size);
+		GeneralBuffer(size_t _bufSize, EBufferType type, EBufferLifetime lifeTime, const void *data, const char *debugName = nullptr);
 
 		~GeneralBuffer();
 

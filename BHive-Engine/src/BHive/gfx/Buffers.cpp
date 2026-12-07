@@ -56,10 +56,9 @@ namespace BHive
 		RenderCommand::GetGraphicsAPI()->ClearBuffer(mBufferID);
 	}
 
-	GeneralBuffer::GeneralBuffer(size_t bufSize, EBufferType type, EBufferLifetime lifeTime, const void *data, size_t size)
+	GeneralBuffer::GeneralBuffer(size_t bufSize, EBufferType type, EBufferLifetime lifeTime, const void *data, const char *debugName)
 	{
-		RenderCommand::GetGraphicsAPI()->CreateBuffer(mBufferID, type, lifeTime, bufSize);
-		RenderCommand::GetGraphicsAPI()->SetBufferData(mBufferID, data, size, 0);
+		RenderCommand::GetGraphicsAPI()->CreateBuffer(mBufferID, type, lifeTime, bufSize, data, debugName);
 	}
 
 	GeneralBuffer::~GeneralBuffer()

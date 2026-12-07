@@ -42,9 +42,12 @@ namespace BHive
 
 		Opaque.erase(std::remove_if(Opaque.begin(), Opaque.end(), pred), Opaque.end());
 		Transparent.erase(std::remove_if(Transparent.begin(), Transparent.end(), pred), Transparent.end());
+		ShadowPassRenderData.erase(std::remove_if(ShadowPassRenderData.begin(), ShadowPassRenderData.end(), pred), ShadowPassRenderData.end());
+		RenderPassRenderData.erase(std::remove_if(RenderPassRenderData.begin(), RenderPassRenderData.end(), pred), RenderPassRenderData.end());
 
 		auto &ctx = Contexts[ctxIndex];
 		ctx.Active = false;
+		ctx.Mesh.reset();
 	}
 
 	void FRenderQueue::AddSubmissionsForMesh(ContextHandle h, Ref<BaseMesh> mesh)
@@ -55,6 +58,7 @@ namespace BHive
 
 		auto &ctx = Contexts.at(ctxIndex);
 		ctx.Active = true;
+		ctx.Mesh = mesh;
 		ctx.VAO = mesh->GetVertexArray();
 		ctx.BaseVertex = mesh->GetBaseVertex();
 		ctx.BaseIndex = mesh->GetBaseIndex();
@@ -66,17 +70,50 @@ namespace BHive
 		for (auto &s : subMeshes)
 		{
 			auto material = materials.Get(s.MaterialIndex);
-			if (!material)
+			auto materialRef = material.Get();
+			if (!materialRef)
+			{
+				if (material.GetID().IsValid())
+				{
+					const auto typeName = AssetManager::GetAssetType(material.GetID()).get_name().to_string();
+					LOG_ERROR("Material handle {} (type '{}') failed to resolve for entity {} at index {}", material.GetID().ToString(), typeName, ctx.EntityID, s.MaterialIndex);
+				}
+				else
+				{
+					LOG_WARN("No material assigned at index {} for entity {}", s.MaterialIndex, ctx.EntityID);
+				}
 				continue;
+			}
 
 			FSubMeshSubmission sub{};
 			sub.Context = {ctxIndex, ctx.Generation};
 			sub.SubMesh = s;
-			sub.Material = material.Get();
-			sub.BitFlags[0] = material->IsTransparent();
-			sub.BitFlags[1] = material->ShouldCastShadows();
+			sub.Material = materialRef;
+			sub.BitFlags[0] = materialRef->IsTransparent();
+			sub.BitFlags[1] = materialRef->ShouldCastShadows();
 			AddSubmission(sub);
 		}
+	}
+
+	void FRenderQueue::UpdateMaterials(ContextHandle h, const MaterialTable &materials)
+	{
+		if (!IsHandleValid(h))
+			return;
+
+		auto &ctx = ResolveContext(h);
+		ctx.Materials = materials;
+
+		const int32_t ctxIndex = h.ContextIndex;
+		auto pred = [ctxIndex](const FSubMeshSubmission &s) { return s.Context.ContextIndex == ctxIndex; };
+		Opaque.erase(std::remove_if(Opaque.begin(), Opaque.end(), pred), Opaque.end());
+		Transparent.erase(std::remove_if(Transparent.begin(), Transparent.end(), pred), Transparent.end());
+		ShadowPassRenderData.erase(std::remove_if(ShadowPassRenderData.begin(), ShadowPassRenderData.end(), pred), ShadowPassRenderData.end());
+		RenderPassRenderData.erase(std::remove_if(RenderPassRenderData.begin(), RenderPassRenderData.end(), pred), RenderPassRenderData.end());
+
+		if (ctx.Mesh)
+			AddSubmissionsForMesh(h, ctx.Mesh);
+
+		OnQueueChanged.Broadcast();
 	}
 
 	ContextHandle FRenderQueue::AddMesh(const FMeshSubmissionRequest &request)
@@ -90,6 +127,7 @@ namespace BHive
 		ctx.EntityID = request.EntityID;
 		ctx.IsInstanced = request.IsInstanced;
 		ctx.InstanceTransforms = request.InstanceTransforms;
+		ctx.Mesh = mesh;
 		ctx.VAO = mesh->GetVertexArray();
 		ctx.BaseVertex = mesh->GetBaseVertex();
 		ctx.BaseIndex = mesh->GetBaseIndex();
@@ -102,18 +140,27 @@ namespace BHive
 		for (auto &s : subMeshes)
 		{
 			auto material = request.Materials.Get(s.MaterialIndex);
-			if (!material)
+			auto materialRef = material.Get();
+			if (!materialRef)
 			{
-				LOG_INFO("No material found at index {}", s.MaterialIndex);
+				if (material.GetID().IsValid())
+				{
+					const auto typeName = AssetManager::GetAssetType(material.GetID()).get_name().to_string();
+					LOG_ERROR("Material handle {} (type '{}') failed to resolve for entity {} at index {}", material.GetID().ToString(), typeName, request.EntityID, s.MaterialIndex);
+				}
+				else
+				{
+					LOG_WARN("No material assigned at index {} for entity {}", s.MaterialIndex, request.EntityID);
+				}
 				continue;
 			}
 
 			FSubMeshSubmission sub{};
 			sub.Context = {ctxIndex, mGenerationVersion};
 			sub.SubMesh = s;
-			sub.BitFlags[0] = material->IsTransparent();
-			sub.BitFlags[1] = material->ShouldCastShadows();
-			sub.Material = material.Get();
+			sub.BitFlags[0] = materialRef->IsTransparent();
+			sub.BitFlags[1] = materialRef->ShouldCastShadows();
+			sub.Material = materialRef;
 			AddSubmission(sub);
 		}
 

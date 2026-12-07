@@ -19,7 +19,7 @@ namespace BHive
 
 		void Reset();
 
-		void Initialize(size_t size, vk::BufferUsageFlags usage, EBufferLifetime lifeTime);
+		void Initialize(size_t size, const void *data, vk::BufferUsageFlags usage, EBufferLifetime lifeTime);
 
 		const vk::raii::Buffer &GetNative(uint32_t frame = 0) const;
 

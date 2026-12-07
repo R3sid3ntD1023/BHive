@@ -40,15 +40,19 @@ namespace BHive
 
 		mFramebuffer = FramebufferFactory::Create(specs);
 
-		mCameraUBO = BufferFactory::Create(sizeof(SceneView), EBufferType::UniformBuffer);
-		mBoneBuffer = BufferFactory::Create(BONE_BUFFER_SIZE, EBufferType::StorageBuffer, EBufferLifetime::Dynamic);
+		mCameraUBO = BufferFactory::Create(sizeof(SceneView), EBufferType::UniformBuffer, EBufferLifetime::Dynamic, nullptr, "Scene camera data");
+		mBoneBuffer = BufferFactory::Create(BONE_BUFFER_SIZE, EBufferType::StorageBuffer, EBufferLifetime::Dynamic, nullptr, "Scene bone data");
 		mBoneData.reserve(200 * MAX_OBJECTS);
 
 		for (uint32_t i = 0; i < 2; i++)
 		{
-			mInstanceDataBuffer[i] = BufferFactory::Create(OBJECT_BUFFER_SIZE, EBufferType::StorageBuffer, EBufferLifetime::Dynamic);
-			mIndirectDrawBuffer[i] = BufferFactory::Create(DRAWCOMMAND_BUFFER_SIZE, EBufferType::StorageBuffer | EBufferType::IndirectBuffer, EBufferLifetime::Dynamic);
-			mVisibleBuffer[i] = BufferFactory::Create(VISIBILITY_BUFFER_SIZE, EBufferType::StorageBuffer, EBufferLifetime::Dynamic);
+			const char *batchName = i == 0 ? "Opaque" : "Transparent";
+			const std::string instanceDataName = std::string("Scene ") + batchName + " instance data";
+			const std::string indirectDataName = std::string("Scene ") + batchName + " indirect commands";
+			const std::string visibleDataName = std::string("Scene ") + batchName + " visibility";
+			mInstanceDataBuffer[i] = BufferFactory::Create(OBJECT_BUFFER_SIZE, EBufferType::StorageBuffer, EBufferLifetime::Dynamic, nullptr, instanceDataName.c_str());
+			mIndirectDrawBuffer[i] = BufferFactory::Create(DRAWCOMMAND_BUFFER_SIZE, EBufferType::StorageBuffer | EBufferType::IndirectBuffer, EBufferLifetime::Dynamic, nullptr, indirectDataName.c_str());
+			mVisibleBuffer[i] = BufferFactory::Create(VISIBILITY_BUFFER_SIZE, EBufferType::StorageBuffer, EBufferLifetime::Dynamic, nullptr, visibleDataName.c_str());
 			mInstanceDataBufferCapacity[i] = OBJECT_BUFFER_SIZE;
 			mIndirectDrawBufferCapacity[i] = DRAWCOMMAND_BUFFER_SIZE;
 			mVisibleBufferCapacity[i] = VISIBILITY_BUFFER_SIZE;
@@ -127,7 +131,8 @@ namespace BHive
 		auto &globalPass = renderer.BeginPass("SceneGlobalData", EPassType::OffScreen);
 		globalPass.BeginPhase(EPhaseType::Transfer);
 		globalPass.Emplace<CmdSetBufferData>()(mCameraUBO, &mSceneView, sizeof(SceneView));
-		globalPass.Emplace<CmdSetBufferData>()(mBoneBuffer, mBoneData.data(), sizeof(glm::mat4) * mBoneData.size());
+		if (!mBoneData.empty())
+			globalPass.Emplace<CmdSetBufferData>()(mBoneBuffer, mBoneData.data(), sizeof(glm::mat4) * mBoneData.size());
 		globalPass.EndPhase();
 		renderer.EndPass();
 
@@ -154,6 +159,10 @@ namespace BHive
 		ResourceSetPtr objectSets[2] = {mSceneSets.OpaqueObjectSet, mSceneSets.TransparentObjectSet};
 		static std::string passNames[2] = {"OpaquePass", "TransparentPass"};
 
+		auto &shadowPass = renderer.BeginPass("Shadows", EPassType::OffScreen);
+		mShadows.EndRecording(shadowPass, *mShadowBatch);
+		renderer.EndPass();
+
 		for (uint32_t i = 0; i < 2; i++)
 		{
 			auto &batch = *mRenderBatches[i];
@@ -166,52 +175,47 @@ namespace BHive
 			auto visibleBufferSize = sizeof(uint32_t) * instanceCount;
 
 			auto objectSetData = objectSets[i].As<ResourceSet>();
-			if (EnsureBufferCapacity(instanceBuffer, mInstanceDataBufferCapacity[i], objectBufferSize))
-			{
-				objectSetData->SetBuffer(0, {});
-				objectSetData->SetBuffer(0, instanceBuffer);
-			}
-			if (EnsureBufferCapacity(indirectBuffer, mIndirectDrawBufferCapacity[i], indirectBufferSize))
-			{
-				objectSetData->SetBuffer(1, {});
-				objectSetData->SetBuffer(1, indirectBuffer);
-			}
-			if (EnsureBufferCapacity(visibilityBuffer, mVisibleBufferCapacity[i], visibleBufferSize))
-			{
-				objectSetData->SetBuffer(2, {});
-				objectSetData->SetBuffer(2, visibilityBuffer);
-			}
-
-			auto &batchData = renderer.BeginPass("Set Batch Data", EPassType::OffScreen);
-			batchData.BeginPhase(EPhaseType::Transfer);
-			batchData.Emplace<CmdClearBuffer>()(visibilityBuffer);
-			batchData.Emplace<CmdSetBufferData>()(instanceBuffer, &instanceCount, sizeof(uint32_t));
-			batchData.Emplace<CmdSetBufferData>()(instanceBuffer, batch.ObjectDatas.data(), sizeof(ObjectData) * instanceCount, 16U);
-			batchData.Emplace<CmdSetBufferData>()(indirectBuffer, batch.DrawCommands.data(), sizeof(MultiDrawIndirectCommand) * batch.DrawCommands.size());
-
-			batchData.EndPhase();
-			renderer.EndPass();
-
-			// frustum pass
-
 			uint32_t groups = (instanceCount + 255) / 256;
-			auto &occlusionPass = renderer.BeginPass("Occlusion " + passNames[i], EPassType::OffScreen);
-			occlusionPass.BeginPhase(EPhaseType::Compute);
-			occlusionPass.BindResourceSet(mSceneSets.GlobalSet);
-			occlusionPass.BindResourceSet(objectSets[i]);
-			occlusionPass.UseBuffer(indirectBuffer, EBufferUsage::StorageWrite);
-			occlusionPass.UseBuffer(visibilityBuffer, EBufferUsage::StorageWrite);
-			occlusionPass.UseBuffer(instanceBuffer, EBufferUsage::StorageRead);
-			occlusionPass.UseBuffer(mCameraUBO, EBufferUsage::UniformRead);
-			occlusionPass.Emplace<CmdBindMaterial>()(&mFrustrumOcclusionMaterial[i]);
-			if (groups > 0)
-				occlusionPass.Emplace<CmdDispatch>()(groups, 1, 1);
-			occlusionPass.EndPhase();
-			renderer.EndPass();
+			if (instanceCount > 0)
+			{
+				if (EnsureBufferCapacity(instanceBuffer, mInstanceDataBufferCapacity[i], objectBufferSize))
+				{
+					objectSetData->SetBuffer(0, {});
+					objectSetData->SetBuffer(0, instanceBuffer);
+				}
+				if (EnsureBufferCapacity(indirectBuffer, mIndirectDrawBufferCapacity[i], indirectBufferSize))
+				{
+					objectSetData->SetBuffer(1, {});
+					objectSetData->SetBuffer(1, indirectBuffer);
+				}
+				if (EnsureBufferCapacity(visibilityBuffer, mVisibleBufferCapacity[i], visibleBufferSize))
+				{
+					objectSetData->SetBuffer(2, {});
+					objectSetData->SetBuffer(2, visibilityBuffer);
+				}
 
-			auto &shadowPass = renderer.BeginPass("Shadows", EPassType::OffScreen);
-			mShadows.EndRecording(shadowPass, *mShadowBatch);
-			renderer.EndPass();
+				auto &batchData = renderer.BeginPass("Set Batch Data", EPassType::OffScreen);
+				batchData.BeginPhase(EPhaseType::Transfer);
+				batchData.Emplace<CmdClearBuffer>()(visibilityBuffer);
+				batchData.Emplace<CmdSetBufferData>()(instanceBuffer, &instanceCount, sizeof(uint32_t));
+				batchData.Emplace<CmdSetBufferData>()(instanceBuffer, batch.ObjectDatas.data(), sizeof(ObjectData) * instanceCount, 16U);
+				batchData.Emplace<CmdSetBufferData>()(indirectBuffer, batch.DrawCommands.data(), sizeof(MultiDrawIndirectCommand) * batch.DrawCommands.size());
+				batchData.EndPhase();
+				renderer.EndPass();
+
+				auto &occlusionPass = renderer.BeginPass("Occlusion " + passNames[i], EPassType::OffScreen);
+				occlusionPass.BeginPhase(EPhaseType::Compute);
+				occlusionPass.BindResourceSet(mSceneSets.GlobalSet);
+				occlusionPass.BindResourceSet(objectSets[i]);
+				occlusionPass.UseBuffer(indirectBuffer, EBufferUsage::StorageWrite);
+				occlusionPass.UseBuffer(visibilityBuffer, EBufferUsage::StorageWrite);
+				occlusionPass.UseBuffer(instanceBuffer, EBufferUsage::StorageRead);
+				occlusionPass.UseBuffer(mCameraUBO, EBufferUsage::UniformRead);
+				occlusionPass.Emplace<CmdBindMaterial>()(&mFrustrumOcclusionMaterial[i]);
+				occlusionPass.Emplace<CmdDispatch>()(groups, 1, 1);
+				occlusionPass.EndPhase();
+				renderer.EndPass();
+			}
 
 			// render scene passes
 			auto &pass = renderer.BeginPass("Scene " + passNames[i], EPassType::OffScreen, states[i]);
@@ -410,11 +414,7 @@ namespace BHive
 
 	void SceneRenderer::UpdateMaterials(ContextHandle h, MaterialTable materials)
 	{
-		if (!mRenderQueue->IsHandleValid(h))
-			return;
-
-		auto &ctx = mRenderQueue->ResolveContext(h);
-		ctx.Materials = materials;
+		mRenderQueue->UpdateMaterials(h, materials);
 	}
 
 	void SceneRenderer::SetCamera(const glm::mat4 &projection, const glm::mat4 &view)

@@ -30,6 +30,8 @@ namespace BHive
 
 		void AddSubmissionsForMesh(ContextHandle h, Ref<BaseMesh> mesh);
 
+		void UpdateMaterials(ContextHandle h, const MaterialTable &materials);
+
 		ContextHandle AddMesh(const FMeshSubmissionRequest &request);
 
 		void AddSubmission(FSubMeshSubmission &submission);

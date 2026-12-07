@@ -41,12 +41,14 @@ namespace BHive
 		mSize = 0;
 	}
 
-	void VulkanBuffer::Initialize(size_t size, vk::BufferUsageFlags usage, EBufferLifetime lifeTime)
+	void VulkanBuffer::Initialize(size_t size, const void *data, vk::BufferUsageFlags usage, EBufferLifetime lifeTime)
 	{
 		mSize = size;
 		mLifeTime = lifeTime;
 		mUsage = usage;
 		(mLifeTime == EBufferLifetime::Static) ? InitStatic(size, usage) : InitDynamic(size, usage);
+		if (data)
+			Upload(data, size, 0);
 	}
 
 	const vk::raii::Buffer &VulkanBuffer::GetNative(uint32_t frame) const
@@ -106,7 +108,7 @@ namespace BHive
 			allocations.emplace_back(std::move(mAllocations[i]));
 		}
 
-		Initialize(newSize, mUsage, mLifeTime);
+		Initialize(newSize, nullptr, mUsage, mLifeTime);
 
 		if (mLifeTime != EBufferLifetime::Dynamic)
 		{

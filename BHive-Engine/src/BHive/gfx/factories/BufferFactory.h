@@ -8,7 +8,13 @@ namespace BHive
 {
 	struct BHIVE_API BufferFactory : public IResourceFactory<BufferBase>
 	{
-		static BufferPtr Create(size_t size, EBufferType type, EBufferLifetime lifetime = EBufferLifetime::Dynamic, const void *data = nullptr);
+		static BufferPtr Create(
+			size_t size,
+			EBufferType type,
+			EBufferLifetime lifetime = EBufferLifetime::Dynamic,
+			const void *data = nullptr,
+			const char *debugName = nullptr
+		);
 
 		static IndexBufferPtr CreateIndexBuffer(uint32_t count, EBufferLifetime lifetime = EBufferLifetime::Dynamic, const uint32_t *data = nullptr);
 
