@@ -11,6 +11,7 @@ namespace BHive
 {
 	class AudioSource;
 	class GameObject;
+	class World;
 
 	class WorldLayer : public Layer
 	{
@@ -30,6 +31,8 @@ namespace BHive
 	private:
 		bool OnWindowResize(WindowResizeEvent &e);
 
+		void InitScene(Ref<World> world);
+
 	private:
 		EditorCamera mCamera;
 		EditorCameraController mCameraController;
@@ -40,8 +43,6 @@ namespace BHive
 		PipelinePtr mSceneOutputPipeline;
 		Ref<class Material> mSceneOutput;
 		Ref<class Font> mFont;
-		Ref<class BaseMesh> mMesh;
-		Ref<class Material> mMaterial;
 		Ref<class SkyMaterial> mSkyMaterial;
 
 		EditorAssetManager mAssetManager{"Assets"};

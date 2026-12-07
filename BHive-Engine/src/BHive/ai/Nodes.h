@@ -135,6 +135,12 @@ namespace BHive
 
 		void OnStart(AIContext &ctx) override;
 		Node::State OnExecute(AIContext &ctx) override;
+		void Serialize(const SerializedProperties &props) override
+		{
+			Node::Serialize(props);
+			props.TryGetPropertyValue("Duration", Duration);
+			props.TryGetPropertyValue("Deviation", Deviation);
+		}
 
 		REFLECTABLEV(Node)
 
@@ -177,36 +183,31 @@ namespace BHive
 
 	REFLECT_EXTERN(Inverter)
 
-	using ConditionFunc = std::function<bool(AIContext &)>;
-	using ActionFunc = std::function<Node::State(AIContext &)>;
-
-	class Conditional : public Node
+	class BHIVE_API Conditional : public Node
 	{
 	public:
 		virtual ~Conditional() = default;
 
 		Node::State OnExecute(AIContext &ctx) override;
 
-		void SetCondition(ConditionFunc func) { condition = std::move(func); }
+		virtual bool GetConditional(AIContext &ctx) = 0;
 
-	private:
-		ConditionFunc condition;
+		REFLECTABLEV(Node)
 	};
 
-	class Action : public Node
+	class BHIVE_API Action : public Node
 	{
 	public:
 		virtual ~Action() = default;
 
 		Node::State OnExecute(AIContext &ctx) override;
 
-		void SetAction(ActionFunc func) { mAction = std::move(func); }
+		virtual Node::State GetAction(AIContext &ctx) = 0;
 
-	private:
-		ActionFunc mAction;
+		REFLECTABLEV(Node)
 	};
 
-	struct MoveTo : public Node
+	struct BHIVE_API MoveTo : public Node
 	{
 		std::string Target;
 		float Speed = 0.0f;
@@ -221,6 +222,7 @@ namespace BHive
 
 		REFLECTABLEV(Node)
 
+	public:
 		void Serialize(const SerializedProperties &props)
 		{
 			Node::Serialize(props);

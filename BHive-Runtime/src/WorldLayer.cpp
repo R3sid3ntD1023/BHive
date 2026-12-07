@@ -24,6 +24,8 @@
 #include "audio/AudioContext.h"
 #include "core/subsystem/SubSystem.h"
 
+#include "project/Project.h"
+
 namespace BHive
 {
 	struct OceanModifier : public INavModifier
@@ -43,10 +45,34 @@ namespace BHive
 	};
 
 	UUID sGameObjectID{NullID_t{}};
+	UUID sMeshID("00000000-0000-0000-0000-000000000001");
+	UUID sMaterialID("00000000-0000-0000-0000-000000000002");
+	UUID sPlaneMeshID("00000000-0000-0000-0000-000000000003");
 	OceanModifier modifier;
 
 	void WorldLayer::OnAttach(Application &app)
 	{
+
+		Project::LoadProject(ENGINE_PATH "/../projects/DinoIsland/DinoIsland.bhproj");
+		auto project = Project::GetActive();
+
+		if (project)
+		{
+
+			LOG_INFO("Loaded project: {}", Project::GetProjectName());
+			rttr::library lib(Project::GetModulePath().string());
+			if (!lib.load())
+			{
+				LOG_ERROR("Failed to load DinoIsland.dll");
+			}
+
+			mAssetManager = EditorAssetManager(Project::GetResourceDirectory());
+		}
+		else
+		{
+			LOG_ERROR("Failed to load project");
+		}
+
 		const auto &window = app.GetWindow();
 		const auto &size = window.GetSize();
 		const auto &aspect = window.GetAspectRatio();
@@ -72,8 +98,6 @@ namespace BHive
 		mRenderer->AddPostProcessMaterial<AcesMaterial>();
 		mRenderer->AddPostProcessMaterial<ColorGradingMaterial>();
 
-		mCurrentWorld = CreateRef<World>();
-
 		mSceneOutput = CreateRef<Material>("Scene.glsl");
 		mSceneOutputPipeline = PipelineFactory::Create(Pipeline::GetDefaultGraphicsPipelineState());
 
@@ -81,147 +105,35 @@ namespace BHive
 
 		AssetManager::SetAssetManager(&mAssetManager);
 
-		auto handle = mAssetManager.ImportAsset("E://Files//Mods//Resident Evil 4  - The Mercenaries - Leon Theme.wav");
-		auto texture = mAssetManager.ImportAsset("C:\\Users\\dariu\\Documents\\BHive\\projects\\Mario\\resources\\NES - Super Mario Bros - Tileset.png");
-
 		auto decompressedEnv = TextureImporter::FromFile(ENGINE_PATH "/data/hdr/kloofendal_43d_clear_puresky_1k.hdr");
 		auto env = CreateRef<Texture2D>(decompressedEnv.Size, decompressedEnv.CreateInfo, decompressedEnv.Data);
 		mRenderer->SetEnvironmentTexture(env);
 
-		mMesh = MeshFactory::CreateSphere(1.f);
-		mMaterial = CreateRef<StandardMaterial>();
-		auto materialID = mAssetManager.RegisterAsset(mMaterial, "StandardMaterial");
+		auto mesh = MeshFactory::CreateSphere(1.f);
+		auto material = CreateRef<StandardMaterial>();
+		auto plane = MeshFactory::CreatePlane(2000, 2000, 200);
 
-		auto meshID = mAssetManager.RegisterAsset(mMesh, "CubeMesh");
+		mAssetManager.RegisterAsset(material, "StandardMaterial", sMaterialID);
+		mAssetManager.RegisterAsset(mesh, "Sphere", sMeshID);
+		mAssetManager.RegisterAsset(plane, "Plane", sPlaneMeshID);
 
-		if (handle)
+		if (auto scene = Project::GetConfiguration().StartScene; scene != NullID)
 		{
-			auto gameObject = mCurrentWorld->CreateGameObject("AudioGameObj");
-			gameObject->AddComponent<PhysicsComponent>();
-			gameObject->AddComponent<SphereColliderComponent>();
-			gameObject->GetComponent<TransformComponent>()->SetTransform({{0.f, 1.f, 0.f}});
-
-			auto sprite = CreateRef<Sprite>(texture, glm::vec2{0, 0}, glm::vec2{1, 1});
-			auto s = mAssetManager.RegisterAsset(sprite, "Sprite");
-
-			auto sc = gameObject->AddComponent<SpriteComponent>();
-			sc->Sprite = s;
+			mCurrentWorld = AssetManager::GetAsset<World>(scene);
 		}
 
+		if (!mCurrentWorld)
 		{
-			auto gameObject = mCurrentWorld->CreateGameObject("GameObject2");
-			sGameObjectID = gameObject->GetID();
-
-			auto p = gameObject->AddComponent<PhysicsComponent>();
-			p->Settings.BodyType = EBodyType::Dynamic;
-			p->Settings.AngularLockAxis = AxisXZ;
-			p->Settings.InitialVelocity = {1.f, 0.f, 0.f};
-			gameObject->AddComponent<SphereColliderComponent>();
-			gameObject->GetComponent<TransformComponent>()->SetTransform({{0.f, 200.f, 0.f}});
-			auto noise = gameObject->AddComponent<NoiseEmitterComponent>();
-			noise->Radius = 10.f;
-			noise->DebugDrawEnabled = true;
-
-			if (handle)
-			{
-				auto audio = AssetHandle<AudioSource>(handle);
-				audio->SetSpatial(true);
-				mAudioComponent = gameObject->AddComponent<AudioComponent>();
-				mAudioComponent->Audio = audio;
-				mAudioComponent->AutoPlay = true;
-			}
-
-			auto perception = gameObject->AddComponent<AIPerceptionComponent>();
-			perception->AddStimulus<SightStimulus>();
-			perception->AddStimulus<NoiseStimulus>();
-			perception->AddStimulus<TouchStimulus>();
-			perception->AddStimulus<DamageStimulus>();
-			perception->DebugDrawEnabled = true;
-
-			auto bt = gameObject->AddComponent<BehaviorTreeComponent>();
-
-			try
-			{
-				Ref<BehaviorTreeAsset> asset = CreateRef<BehaviorTreeAsset>();
-				std::ifstream in(ENGINE_PATH "/../projects/DinoIsland/Trees/TestTree.json");
-				cereal::JSONInputArchive ar(in);
-				asset->Serialize(ar);
-				bt->TreeAsset = asset;
-			}
-			catch (const std::exception &e)
-			{
-				ASSERT(false, "{}", e.what());
-			}
-
-			auto smp = gameObject->AddComponent<StaticMeshComponent>();
-			smp->SetStaticMesh(meshID);
-			smp->SetMaterial(0, materialID);
+			mCurrentWorld = CreateRef<World>();
+			InitScene(mCurrentWorld);
+			LOG_INFO("Created new world");
+		}
+		else
+		{
+			LOG_INFO("Loaded start scene: {}", mCurrentWorld->GetHandle().ToString());
 		}
 
-		{
-			Ref<TerrainAsset> asset = CreateRef<TerrainAsset>();
-			asset->Parameters.Resolution = 512;
-			asset->Parameters.WorldHalfSize = 1000;
-			asset->Parameters.Scale = 50.0f;
-
-			TerrainImporter::Import(*asset, "C:\\Users\\dariu\\Documents\\Game\\assets\\textures\\hawaii_height_map.png");
-
-			auto terrainMaterial = CreateRef<TerrainMaterial>();
-			auto terrainID = mAssetManager.RegisterAsset(terrainMaterial, "Terrain");
-			auto terrain = mCurrentWorld->CreateGameObject("Terrain");
-			terrain->AddComponent<PhysicsComponent>();
-			auto comp = terrain->AddComponent<TerrainComponent>();
-			comp->TerrainAsset = asset;
-			comp->SetMaterial(terrainID);
-			comp->Build();
-			auto &t = comp->GetTerrain();
-
-			FShoreParameters shoreParameters{};
-			shoreParameters.Extent = 1600;
-			t.GenerateShoreMap(shoreParameters);
-			auto shoreMap = t.GetShoreMap();
-
-			auto oceanMat = CreateRef<OceanMaterial>();
-			oceanMat->SetFlags(EMaterialFlags::DoubleSided);
-			oceanMat->SetSurfaceType(Material::ESurfaceType::Transparent);
-			oceanMat->SetTexture("ShoreMap", {shoreMap});
-			oceanMat->SetParam("ShoreCenter", shoreParameters.Center);
-			oceanMat->SetParam("ShoreExtent", shoreParameters.Extent);
-			oceanMat->SetParam("WindDirection", glm::vec2(1, 0));
-
-			auto ocean = mCurrentWorld->CreateGameObject("Ocean");
-			auto p = ocean->AddComponent<StaticMeshComponent>();
-			p->SetStaticMesh(MeshFactory::CreatePlane(2000, 2000, 200));
-			p->SetMaterial(0, oceanMat);
-		}
-
-		{
-			auto gameObject = mCurrentWorld->CreateGameObject("GameObject3");
-			gameObject->AddComponent<PhysicsComponent>();
-			gameObject->AddComponent<BoxColliderComponent>()->Extents = {50.f, .5f, 50.f};
-		}
-
-		{
-			auto gameObject = mCurrentWorld->CreateGameObject("GameObject3");
-			auto c = gameObject->AddComponent<CameraComponent>();
-			c->IsPrimary = false;
-			c->Camera.SetPerspective(45.f, 16.f / 9.f, 0.1f, 2000.f);
-			gameObject->GetComponent<TransformComponent>()->SetTransform(FTransform::LookAt({0.f, 0.f, 0.f}, {0.f, 10.f, 10.f}));
-		}
-
-		{
-
-			mDirectionalLight = mCurrentWorld->CreateGameObject("Main Light");
-			auto c = mDirectionalLight->AddComponent<DirectionalLightComponent>();
-			mDirectionalLight->SetLocalTransform(FTransform::FromForwardVector({1, -1, 0}));
-			c->Color = FColor(1.f, 1.f, 1.f, 10.f);
-		}
-
-		{
-			auto sky = mCurrentWorld->CreateGameObject("Sky");
-			mSkyMaterial = sky->AddComponent<SkyComponent>()->GetMaterial();
-		}
-
+		mCurrentWorld->Resize(size.x, size.y);
 		mCurrentWorld->Begin();
 
 		auto &navSystem = mCurrentWorld->GetNavigationSystem();
@@ -253,7 +165,6 @@ namespace BHive
 			auto go = mCurrentWorld->GetGameObject(sGameObjectID);
 			auto bt = go->GetComponent<BehaviorTreeComponent>()->GetTreeInstance();
 			auto status = bt->GetStatus();
-			LOG_INFO("BTComponent Tree status {}", Node::ToString(status));
 		}
 
 		FAudioListener mAudioListener{};
@@ -301,6 +212,15 @@ namespace BHive
 			{
 				mCurrentWorld->End();
 				mCurrentWorld->Begin();
+			}
+
+			if (ImGui::Button("Save World"))
+			{
+				auto jsonOutput = Project::GetResourceDirectory() / "Island.json";
+
+				std::ofstream out(jsonOutput, std::ios::out);
+				cereal::JSONOutputArchive ar(out);
+				ar(*mCurrentWorld);
 			}
 
 			ImGui::Text("FPS: %.2f", FPSCounter::Get().GetFPS());
@@ -406,25 +326,28 @@ namespace BHive
 		{
 			static int prod = 0;
 
-			if (Inspect::get().inspect("Procedural", prod))
-				mSkyMaterial->SetProcedural(prod != 0);
+			if (mSkyMaterial)
+			{
+				if (Inspect::get().inspect("Procedural", prod))
+					mSkyMaterial->SetProcedural(prod != 0);
 
-			if (mSkyMaterial->IsProcedural() && ImGui::Button("Bake IBL"))
-				mSkyMaterial->RequestBake();
+				if (mSkyMaterial->IsProcedural() && ImGui::Button("Bake IBL"))
+					mSkyMaterial->RequestBake();
 
-			auto parameters = mSkyMaterial->GetBakeParameters();
-			bool parametersChanged = false;
-			if (Inspect::get().inspect("Sun Direction", parameters.SunDirection))
-				parametersChanged = true;
-			if (Inspect::get().inspect("Overcast", parameters.Overcast))
-				parametersChanged = true;
-			if (Inspect::get().inspect("Dark", parameters.Dark))
-				parametersChanged = true;
-			if (Inspect::get().inspect("Flash Intensity", parameters.Flash))
-				parametersChanged = true;
+				auto parameters = mSkyMaterial->GetBakeParameters();
+				bool parametersChanged = false;
+				if (Inspect::get().inspect("Sun Direction", parameters.SunDirection))
+					parametersChanged = true;
+				if (Inspect::get().inspect("Overcast", parameters.Overcast))
+					parametersChanged = true;
+				if (Inspect::get().inspect("Dark", parameters.Dark))
+					parametersChanged = true;
+				if (Inspect::get().inspect("Flash Intensity", parameters.Flash))
+					parametersChanged = true;
 
-			if (parametersChanged)
-				mSkyMaterial->SetBakeParameters(parameters);
+				if (parametersChanged)
+					mSkyMaterial->SetBakeParameters(parameters);
+			}
 		}
 
 		ImGui::End();
@@ -446,5 +369,155 @@ namespace BHive
 		mRenderer->Resize({e.x, e.y});
 		mCurrentWorld->Resize(e.x, e.y);
 		return false;
+	}
+
+	void WorldLayer::InitScene(Ref<World> world)
+	{
+		auto handle = mAssetManager.ImportAsset("E://Files//Mods//Resident Evil 4  - The Mercenaries - Leon Theme.wav");
+		auto texture = mAssetManager.ImportAsset("C:\\Users\\dariu\\Documents\\BHive\\projects\\Mario\\resources\\NES - Super Mario Bros - Tileset.png");
+
+		if (handle)
+		{
+			auto gameObject = mCurrentWorld->CreateGameObject("AudioGameObj");
+			gameObject->AddComponent<PhysicsComponent>();
+			gameObject->AddComponent<SphereColliderComponent>();
+			gameObject->GetComponent<TransformComponent>()->SetTransform({{0.f, 1.f, 0.f}});
+
+			auto sprite = CreateRef<Sprite>(texture, glm::vec2{0, 0}, glm::vec2{1, 1});
+			auto s = mAssetManager.RegisterExternalAsset(sprite, "Sprite");
+			AssetSerializer::Export(sprite, Project::GetResourceDirectory() / "Sprite.asset");
+
+			auto sc = gameObject->AddComponent<SpriteComponent>();
+			sc->Sprite = s;
+		}
+
+		{
+			auto gameObject = mCurrentWorld->CreateGameObject("GameObject2");
+			sGameObjectID = gameObject->GetID();
+
+			auto p = gameObject->AddComponent<PhysicsComponent>();
+			p->Settings.BodyType = EBodyType::Dynamic;
+			p->Settings.AngularLockAxis = AxisXZ;
+			p->Settings.InitialVelocity = {1.f, 0.f, 0.f};
+			gameObject->AddComponent<SphereColliderComponent>();
+			gameObject->GetComponent<TransformComponent>()->SetTransform({{0.f, 200.f, 0.f}});
+			auto noise = gameObject->AddComponent<NoiseEmitterComponent>();
+			noise->Radius = 10.f;
+			noise->DebugDrawEnabled = true;
+
+			if (handle)
+			{
+				auto audio = AssetHandle<AudioSource>(handle);
+				audio->SetSpatial(true);
+				mAudioComponent = gameObject->AddComponent<AudioComponent>();
+				mAudioComponent->Audio = audio;
+				mAudioComponent->AutoPlay = true;
+			}
+
+			auto perception = gameObject->AddComponent<AIPerceptionComponent>();
+			perception->AddStimulus<SightStimulus>();
+			perception->AddStimulus<NoiseStimulus>();
+			perception->AddStimulus<TouchStimulus>();
+			perception->AddStimulus<DamageStimulus>();
+			perception->DebugDrawEnabled = true;
+
+			auto bt = gameObject->AddComponent<BehaviorTreeComponent>();
+
+			try
+			{
+				auto input = Project::GetResourceDirectory() / "Trees/HerbivoreAI.json";
+				auto output = Project::GetResourceDirectory() / "Trees/HerbivoreAI.asset";
+				Ref<BehaviorTreeAsset> asset = CreateRef<BehaviorTreeAsset>();
+
+				{
+					std::ifstream in(input);
+					cereal::JSONInputArchive ar(in);
+					asset->Serialize(ar);
+				}
+
+				AssetSerializer::Export(asset, output);
+
+				bt->TreeAsset = mAssetManager.RegisterExternalAsset(asset, "Trees/HerbivoreAI");
+			}
+			catch (const std::exception &e)
+			{
+				ASSERT(false, "{}", e.what());
+			}
+
+			auto smp = gameObject->AddComponent<StaticMeshComponent>();
+			smp->SetStaticMesh(sMeshID);
+			smp->SetMaterial(0, sMaterialID);
+		}
+
+		{
+			Ref<TerrainAsset> asset = CreateRef<TerrainAsset>();
+			asset->Parameters.Resolution = 512;
+			asset->Parameters.WorldHalfSize = 1000;
+			asset->Parameters.Scale = 50.0f;
+
+			TerrainImporter::Import(*asset, "C:\\Users\\dariu\\Documents\\Game\\assets\\textures\\hawaii_height_map.png");
+			AssetSerializer::Export(asset, Project::GetResourceDirectory() / "Terrain.asset");
+			auto terrainID = mAssetManager.RegisterExternalAsset(asset, "Terrain");
+
+			auto terrainMaterial = CreateRef<TerrainMaterial>();
+			auto terrainMaterialID = mAssetManager.RegisterExternalAsset(terrainMaterial, "TerrainMaterial");
+			AssetSerializer::Export(terrainMaterial, Project::GetResourceDirectory() / "TerrainMaterial.asset");
+
+			auto terrain = mCurrentWorld->CreateGameObject("Terrain");
+			terrain->AddComponent<PhysicsComponent>();
+			auto comp = terrain->AddComponent<TerrainComponent>();
+			comp->SetTerrainAsset(terrainID);
+			comp->SetMaterial(terrainMaterialID);
+
+			auto &t = comp->GetTerrain();
+
+			FShoreParameters shoreParameters{};
+			shoreParameters.Extent = 1600;
+			t.GenerateShoreMap(shoreParameters);
+			auto shoreMap = t.GetShoreMap();
+
+			auto oceanMat = CreateRef<OceanMaterial>();
+			oceanMat->SetFlags(EMaterialFlags::DoubleSided);
+			oceanMat->SetSurfaceType(Material::ESurfaceType::Transparent);
+			oceanMat->SetTextureAsset("ShoreMap", shoreMap);
+			oceanMat->SetParam("ShoreCenter", shoreParameters.Center);
+			oceanMat->SetParam("ShoreExtent", shoreParameters.Extent);
+			oceanMat->SetParam("WindDirection", glm::vec2(1, 0));
+
+			auto oceanMatID = mAssetManager.RegisterExternalAsset(oceanMat, "OceanMaterial");
+			AssetSerializer::Export(oceanMat, Project::GetResourceDirectory() / "OceanMaterial.asset");
+
+			auto ocean = mCurrentWorld->CreateGameObject("Ocean");
+			auto p = ocean->AddComponent<StaticMeshComponent>();
+			p->SetStaticMesh(sPlaneMeshID);
+			p->SetMaterial(0, oceanMatID);
+		}
+
+		{
+			auto gameObject = mCurrentWorld->CreateGameObject("GameObject3");
+			gameObject->AddComponent<PhysicsComponent>();
+			gameObject->AddComponent<BoxColliderComponent>()->Extents = {50.f, .5f, 50.f};
+		}
+
+		{
+			auto gameObject = mCurrentWorld->CreateGameObject("GameObject3");
+			auto c = gameObject->AddComponent<CameraComponent>();
+			c->IsPrimary = false;
+			c->Camera.SetPerspective(45.f, 16.f / 9.f, 0.1f, 2000.f);
+			gameObject->GetComponent<TransformComponent>()->SetTransform(FTransform::LookAt({0.f, 0.f, 0.f}, {0.f, 10.f, 10.f}));
+		}
+
+		{
+
+			mDirectionalLight = mCurrentWorld->CreateGameObject("Main Light");
+			auto c = mDirectionalLight->AddComponent<DirectionalLightComponent>();
+			mDirectionalLight->SetLocalTransform(FTransform::FromForwardVector({1, -1, 0}));
+			c->Color = FColor(1.f, 1.f, 1.f, 10.f);
+		}
+
+		{
+			auto sky = mCurrentWorld->CreateGameObject("Sky");
+			mSkyMaterial = sky->AddComponent<SkyComponent>()->GetMaterial();
+		}
 	}
 } // namespace BHive

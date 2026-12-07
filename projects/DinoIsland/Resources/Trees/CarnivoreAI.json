@@ -1,0 +1,590 @@
+{
+    "BlackboardKeys": [
+        "target",
+        "chaseTarget",
+        "preyTarget",
+        "fleeTarget"
+    ],
+    "Root": "ffb364d2-f072-4a75-a2b2-5d961e922f78",
+    "Nodes": [
+        {
+            "Type": "Root",
+            "ID": "ffb364d2-f072-4a75-a2b2-5d961e922f78",
+            "Children": [
+                "fba2b0cd-4c8d-4fdd-baa2-2459b227cf98"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "Root"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoConditionNode",
+            "ID": "364727d8-18d2-497d-b83e-09e7256bc3ef",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "IsFleeing"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "0582ba7b-167f-424c-83e1-a4381988de30",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "Flee"
+                    },
+                    {
+                        "key": "Radius",
+                        "value": "40.0"
+                    },
+                    {
+                        "key": "TargetKey",
+                        "value": "fleeTarget"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoMoveTo",
+            "ID": "8ee537fc-f593-41c2-a72f-f4a23825933a",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "FleeTo"
+                    },
+                    {
+                        "key": "Target",
+                        "value": "fleeTarget"
+                    },
+                    {
+                        "key": "SpeedScale",
+                        "value": "1.1"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Sequence",
+            "ID": "9fb79e10-e416-4ee1-89c0-b213b3e865d3",
+            "Children": [
+                "364727d8-18d2-497d-b83e-09e7256bc3ef",
+                "0582ba7b-167f-424c-83e1-a4381988de30",
+                "8ee537fc-f593-41c2-a72f-f4a23825933a"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "FleeSequence"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoConditionNode",
+            "ID": "24e41fac-68cd-4d31-8e28-e9b5a6ec8eb4",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "RaptorInReach"
+                    },
+                    {
+                        "key": "Range",
+                        "value": "5.5"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "636eb21f-be19-487b-98bf-42c97bf71d47",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "Retaliate"
+                    },
+                    {
+                        "key": "Range",
+                        "value": "5.5"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Sequence",
+            "ID": "a2f2983b-8731-41a0-81fa-49325e65926d",
+            "Children": [
+                "24e41fac-68cd-4d31-8e28-e9b5a6ec8eb4",
+                "636eb21f-be19-487b-98bf-42c97bf71d47"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "RetaliateSequence"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoConditionNode",
+            "ID": "c9b96f99-dcdd-40a1-ac53-72e082dd73a8",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "AttackRange"
+                    },
+                    {
+                        "key": "Range",
+                        "value": "5.0"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "3136cb7c-d065-46e7-b665-da97b2771394",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "Attack"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Sequence",
+            "ID": "da814fa5-39bd-4a4e-aa11-163fee63690f",
+            "Children": [
+                "c9b96f99-dcdd-40a1-ac53-72e082dd73a8",
+                "3136cb7c-d065-46e7-b665-da97b2771394"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "AttackSequence"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoConditionNode",
+            "ID": "d0661902-75fd-4505-bf70-763b84a317d2",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "Alerted"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "6b427505-49f0-44ed-b8c1-cf70e8cfc71b",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "Chase"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoMoveTo",
+            "ID": "0aeb26c1-7f2d-4324-9394-dab570ce7717",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "ChaseTo"
+                    },
+                    {
+                        "key": "Target",
+                        "value": "chaseTarget"
+                    },
+                    {
+                        "key": "SpeedScale",
+                        "value": "1.0"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Sequence",
+            "ID": "fb19ce5c-61ea-4b95-af0e-cd7390ae7cea",
+            "Children": [
+                "d0661902-75fd-4505-bf70-763b84a317d2",
+                "6b427505-49f0-44ed-b8c1-cf70e8cfc71b",
+                "0aeb26c1-7f2d-4324-9394-dab570ce7717"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "ChaseSequence"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoConditionNode",
+            "ID": "f6caa799-d7aa-4ceb-91ed-60d3f2c3775d",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "IsSleeping"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "3fb57784-6968-4725-a460-798c9d5b2ca2",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "Sleep"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Sequence",
+            "ID": "b7e2deb6-c684-4351-9c67-1c27614bb942",
+            "Children": [
+                "f6caa799-d7aa-4ceb-91ed-60d3f2c3775d",
+                "3fb57784-6968-4725-a460-798c9d5b2ca2"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "SleepSequence"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoConditionNode",
+            "ID": "7ed033cd-8940-4cef-9876-3739bc0a7306",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "PreyInReach"
+                    },
+                    {
+                        "key": "Range",
+                        "value": "3.2"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "af0be4b4-8586-4801-8ea2-7fe225688268",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "PreyBite"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Sequence",
+            "ID": "176f5795-9bbd-4384-9993-e016c06bacd5",
+            "Children": [
+                "7ed033cd-8940-4cef-9876-3739bc0a7306",
+                "af0be4b4-8586-4801-8ea2-7fe225688268"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "PreyBiteSequence"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoConditionNode",
+            "ID": "5c2b69bb-c0a8-4376-b03d-26f492b0a26c",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "HasPrey"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "8117d068-c266-41db-bd46-e9808ac66468",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "TrackPrey"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoMoveTo",
+            "ID": "e430a6bb-0d19-4de4-9e61-2a8e98e5899d",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "PreyTo"
+                    },
+                    {
+                        "key": "Target",
+                        "value": "preyTarget"
+                    },
+                    {
+                        "key": "SpeedScale",
+                        "value": "0.9"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Sequence",
+            "ID": "2f894068-9da8-4c65-9489-4b751e8131f9",
+            "Children": [
+                "5c2b69bb-c0a8-4376-b03d-26f492b0a26c",
+                "8117d068-c266-41db-bd46-e9808ac66468",
+                "e430a6bb-0d19-4de4-9e61-2a8e98e5899d"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "PreyApproachSequence"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoConditionNode",
+            "ID": "8073b5e5-f367-411d-b7f2-26b2a7a4572e",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "NotHasTarget"
+                    },
+                    {
+                        "key": "Key",
+                        "value": "target"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "FindRandomReachablePoint",
+            "ID": "b5607db6-6f00-4b8b-9080-c84b56a478c4",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "FindPoint"
+                    },
+                    {
+                        "key": "Target",
+                        "value": "target"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Sequence",
+            "ID": "2c59957d-fac3-4b16-9beb-edfdca89773f",
+            "Children": [
+                "8073b5e5-f367-411d-b7f2-26b2a7a4572e",
+                "b5607db6-6f00-4b8b-9080-c84b56a478c4"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "FindPointSequence"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "3c4ad0f5-71fe-44dc-987a-9ab7ad41d379",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "WanderAction"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoMoveTo",
+            "ID": "5dff5027-3eca-4c8f-ba46-c56edf126c81",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "WanderTo"
+                    },
+                    {
+                        "key": "Target",
+                        "value": "target"
+                    },
+                    {
+                        "key": "SpeedScale",
+                        "value": "0.3"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Sequence",
+            "ID": "60ab66fd-25dd-4fa6-9c63-72e80d94cb58",
+            "Children": [
+                "3c4ad0f5-71fe-44dc-987a-9ab7ad41d379",
+                "5dff5027-3eca-4c8f-ba46-c56edf126c81"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "WanderSequence"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Selector",
+            "ID": "14ddc017-fcf6-434e-9533-5c328147dcc5",
+            "Children": [
+                "2c59957d-fac3-4b16-9beb-edfdca89773f",
+                "60ab66fd-25dd-4fa6-9c63-72e80d94cb58"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "FindPointSelector"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Selector",
+            "ID": "fba2b0cd-4c8d-4fdd-baa2-2459b227cf98",
+            "Children": [
+                "9fb79e10-e416-4ee1-89c0-b213b3e865d3",
+                "a2f2983b-8731-41a0-81fa-49325e65926d",
+                "da814fa5-39bd-4a4e-aa11-163fee63690f",
+                "fb19ce5c-61ea-4b95-af0e-cd7390ae7cea",
+                "b7e2deb6-c684-4351-9c67-1c27614bb942",
+                "176f5795-9bbd-4384-9993-e016c06bacd5",
+                "2f894068-9da8-4c65-9489-4b751e8131f9",
+                "14ddc017-fcf6-434e-9533-5c328147dcc5"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "PrioritySelector"
+                    }
+                ]
+            }
+        }
+    ]
+}

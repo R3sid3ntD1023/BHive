@@ -25,6 +25,9 @@ add_subdirectory(BHive-Engine)
 add_subdirectory(BHive-Inspectors)
 add_subdirectory(BHive-Editor)
 add_subdirectory(BHive-Runtime)
+add_subdirectory(AssetConverter)
+
+add_subdirectory(projects/DinoIsland)
 
 
 

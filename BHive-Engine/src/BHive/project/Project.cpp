@@ -18,17 +18,24 @@ namespace BHive
 	{
 		sActiveProject = CreateRef<Project>();
 
-		try
+		std::ifstream in(path, std::ios::in);
+		if (in.fail())
 		{
-			std::ifstream in(path, std::ios::in);
-			cereal::JSONInputArchive ar(in);
-			ar(sActiveProject->mConfig);
-			sActiveProject->mConfig.ProjectDirectory = path.parent_path();
+			LOG_ERROR("Failed to open project file: {}", path.string());
 		}
-		catch (const std::exception &e)
+		else
 		{
-			LOG_ERROR("Project Load ERROR : {}", e.what());
-			return nullptr;
+			try
+			{
+
+				cereal::JSONInputArchive ar(in);
+				ar(MAKE_NVP("Configuration", sActiveProject->mConfig));
+				sActiveProject->mConfig.ProjectDirectory = path.parent_path();
+			}
+			catch (const std::exception &e)
+			{
+				LOG_ERROR("Project Load ERROR : {}", e.what());
+			}
 		}
 
 		return sActiveProject;
@@ -46,7 +53,7 @@ namespace BHive
 		try
 		{
 			cereal::JSONOutputArchive ar(out);
-			ar(config);
+			ar(MAKE_NVP("Configuration", config));
 
 			LOG_INFO("Saved {} project sucessfully!", config.Name);
 		}

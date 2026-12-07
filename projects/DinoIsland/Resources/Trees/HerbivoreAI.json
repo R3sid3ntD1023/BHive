@@ -1,0 +1,419 @@
+{
+    "BlackboardKeys": [
+        "foodTarget",
+        "foodPlant",
+        "wanderTarget"
+    ],
+    "Root": "798e1821-2247-4b02-8ad6-83fbda3f738b",
+    "Nodes": [
+        {
+            "Type": "Root",
+            "ID": "798e1821-2247-4b02-8ad6-83fbda3f738b",
+            "Children": [
+                "2203580b-bafd-4ece-938c-48030d6761f8"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "Root"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoConditionNode",
+            "ID": "9855a0f5-558b-4d90-b555-ae098145ae98",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "IsThreatened"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "067179c1-4c6a-40f8-b1e3-b5411ef48917",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "React"
+                    },
+                    {
+                        "key": "Radius",
+                        "value": "18.0"
+                    },
+                    {
+                        "key": "Range",
+                        "value": "5.5"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Sequence",
+            "ID": "ee0f21b1-e53e-438c-940e-7b16547b64dd",
+            "Children": [
+                "9855a0f5-558b-4d90-b555-ae098145ae98",
+                "067179c1-4c6a-40f8-b1e3-b5411ef48917"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "ReactSequence"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoConditionNode",
+            "ID": "5ac949ca-e6ab-4912-be2b-6066ff926dbc",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "NeedsRest"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "5f3f440e-24ea-4831-a27b-838fcf07d5a6",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "Rest"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Sequence",
+            "ID": "f3d582b8-2217-4ba2-b4f9-9b421fa1b1fa",
+            "Children": [
+                "5ac949ca-e6ab-4912-be2b-6066ff926dbc",
+                "5f3f440e-24ea-4831-a27b-838fcf07d5a6"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "RestSequence"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoConditionNode",
+            "ID": "45eef703-6e66-421a-b925-0db70237a61e",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "IsHungry"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoFindFood",
+            "ID": "46380d7a-ca35-4eaf-860e-afef37c5e713",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "FindFood"
+                    },
+                    {
+                        "key": "LocationKey",
+                        "value": "foodTarget"
+                    },
+                    {
+                        "key": "DataKey",
+                        "value": "foodPlant"
+                    },
+                    {
+                        "key": "Radius",
+                        "value": "90.0"
+                    },
+                    {
+                        "key": "FailCooldown",
+                        "value": "4.0"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "330e07d7-b9a4-47d9-8568-1e0ff8b0beac",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "ClaimPlant"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoMoveTo",
+            "ID": "4a134dcb-3096-450c-b468-af5497d1128b",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "SeekTo"
+                    },
+                    {
+                        "key": "Target",
+                        "value": "foodTarget"
+                    },
+                    {
+                        "key": "SpeedScale",
+                        "value": "0.3"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "6122aa87-ba8e-4093-b438-8663735a0edd",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "BeginEat"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Wait",
+            "ID": "4691acaf-61b2-4f70-82b7-fdf97d801d54",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "EatWait"
+                    },
+                    {
+                        "key": "Duration",
+                        "value": "4.5"
+                    },
+                    {
+                        "key": "Deviation",
+                        "value": "1.0"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "4a382a47-006c-4ba1-8751-a55de9d867d2",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "FinishEat"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "MemSequence",
+            "ID": "0e2f26b8-81aa-4952-b0fb-dae1ce98368f",
+            "Children": [
+                "45eef703-6e66-421a-b925-0db70237a61e",
+                "46380d7a-ca35-4eaf-860e-afef37c5e713",
+                "330e07d7-b9a4-47d9-8568-1e0ff8b0beac",
+                "4a134dcb-3096-450c-b468-af5497d1128b",
+                "6122aa87-ba8e-4093-b438-8663735a0edd",
+                "4691acaf-61b2-4f70-82b7-fdf97d801d54",
+                "4a382a47-006c-4ba1-8751-a55de9d867d2"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "ForageSequence"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "FindRandomReachablePoint",
+            "ID": "827f1af1-b030-430a-9033-7f9adaa415b0",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "FindPoint"
+                    },
+                    {
+                        "key": "Target",
+                        "value": "wanderTarget"
+                    },
+                    {
+                        "key": "Radius",
+                        "value": "35.0"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "020c2e73-730e-4d22-8453-e25e9eafe897",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "StartWander"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoMoveTo",
+            "ID": "4a8e902f-9f36-465e-9d20-e37de5ec09b2",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "WanderTo"
+                    },
+                    {
+                        "key": "Target",
+                        "value": "wanderTarget"
+                    },
+                    {
+                        "key": "SpeedScale",
+                        "value": "0.25"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "DinoActionNode",
+            "ID": "bc002bef-d744-487e-86ff-5805dbc4cb6e",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "StartRest"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Wait",
+            "ID": "c012a506-0b0f-4b75-866f-6aff63b9227d",
+            "Children": [
+
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "RestWait"
+                    },
+                    {
+                        "key": "Duration",
+                        "value": "4.0"
+                    },
+                    {
+                        "key": "Deviation",
+                        "value": "2.5"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "MemSequence",
+            "ID": "a0a8dc3e-f339-429a-a0cd-9d363c858eb2",
+            "Children": [
+                "827f1af1-b030-430a-9033-7f9adaa415b0",
+                "020c2e73-730e-4d22-8453-e25e9eafe897",
+                "4a8e902f-9f36-465e-9d20-e37de5ec09b2",
+                "bc002bef-d744-487e-86ff-5805dbc4cb6e",
+                "c012a506-0b0f-4b75-866f-6aff63b9227d"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "WanderSequence"
+                    }
+                ]
+            }
+        },
+        {
+            "Type": "Selector",
+            "ID": "2203580b-bafd-4ece-938c-48030d6761f8",
+            "Children": [
+                "ee0f21b1-e53e-438c-940e-7b16547b64dd",
+                "f3d582b8-2217-4ba2-b4f9-9b421fa1b1fa",
+                "0e2f26b8-81aa-4952-b0fb-dae1ce98368f",
+                "a0a8dc3e-f339-429a-a0cd-9d363c858eb2"
+            ],
+            "Properties": {
+                "Props": [
+                    {
+                        "key": "Name",
+                        "value": "PrioritySelector"
+                    }
+                ]
+            }
+        }
+    ]
+}

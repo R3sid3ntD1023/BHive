@@ -118,16 +118,12 @@ namespace BHive
 
 	Node::State Conditional::OnExecute(AIContext &ctx)
 	{
-		if (condition)
-			return condition(ctx) ? Node::State::Success : Node::State::Failure;
-		return Node::State::Failure;
+		return GetConditional(ctx) ? Node::State::Success : Node::State::Failure;
 	}
 
 	Node::State Action::OnExecute(AIContext &ctx)
 	{
-		if (mAction)
-			return mAction(ctx);
-		return Node::State::Failure;
+		return GetAction(ctx);
 	}
 
 	void MoveTo::OnStart(AIContext &ctx)
@@ -312,6 +308,7 @@ namespace BHive
 			if (grid.IsWalkable(x, z))
 			{
 				point = grid.GridToWorld(x, z);
+				ctx.blackboard.Set<glm::vec3>(Target, point);
 				return Node::State::Success;
 			}
 		}
