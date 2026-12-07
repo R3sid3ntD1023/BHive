@@ -61,7 +61,7 @@ namespace BHive
 		auto it = Registries.find(type);
 		if (it == Registries.end())
 		{
-			ASSERT(false, "Registry not found for type");
+			ASSERT(false, "Registry not found for type {}", type);
 			return nullptr;
 		}
 

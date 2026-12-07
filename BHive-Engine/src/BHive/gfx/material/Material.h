@@ -10,7 +10,7 @@
 namespace BHive
 {
 
-	class BHIVE_API Material : public IMaterial, public Asset
+	class BHIVE_API Material : public Asset, public IMaterial
 	{
 	public:
 		enum class ESurfaceType : uint8_t
@@ -22,6 +22,7 @@ namespace BHive
 
 	public:
 		Material() = default;
+
 		Material(const std::string &shaderProgramName);
 
 		virtual ~Material() = default;
@@ -36,13 +37,14 @@ namespace BHive
 
 		IMaterial &SetTexture(const std::string &name, const TextureBinding &texture) & override;
 
+		void SetTextureAsset(const std::string &name, AssetHandle<Texture> texture);
+
 		virtual void SetTextureFromType(EMaterialTextureType type, Ref<Texture> texture) {};
 
 		IMaterial &SetSurfaceType(ESurfaceType surfaceType);
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		virtual void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		// virtual Ref<Material> Clone() const { return nullptr; }
 
@@ -65,9 +67,9 @@ namespace BHive
 
 		ESurfaceType mSurfaceType = ESurfaceType::Opaque;
 
-		Ref<IMaterialBackendInterface> mBackendMaterial;
+		MaterialBackend mBackendMaterial;
 
-	private:
+		std::unordered_map<std::string, AssetHandle<Texture>> mTextureHandles;
 	};
 
 	REFLECT_EXTERN(Material);

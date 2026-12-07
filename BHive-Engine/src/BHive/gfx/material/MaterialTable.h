@@ -33,15 +33,9 @@ namespace BHive
 		AssetHandle<Material> operator[](size_t index) const;
 
 		template <typename A>
-		void Save(A &ar) const
+		void Serialize(A &ar)
 		{
-			ar(mMaterials);
-		}
-
-		template <typename A>
-		void Load(A &ar)
-		{
-			ar(mMaterials);
+			ar(MAKE_NVP("Materials", mMaterials));
 		}
 
 		REFLECTABLE()

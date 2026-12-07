@@ -52,9 +52,8 @@ namespace BHive
 
 		std::vector<std::string> GetShaderDefinitions() const override { return {"MATERIAL_STANDARD"}; }
 
-		void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		virtual bool ShouldCastShadows() const override;
 

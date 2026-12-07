@@ -40,15 +40,10 @@ namespace BHive
 		}
 	}
 
-	void LambertMaterial::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void LambertMaterial::Serialize(Ar &ar)
 	{
-		Material::Save(ar);
-		ar(MAKE_NVP("DiffuseColor", mDiffuseColor), MAKE_NVP("EmissionColor", mEmissionColor));
-	}
-
-	void LambertMaterial::Load(cereal::BinaryInputArchive &ar)
-	{
-		Material::Load(ar);
+		Material::Serialize(ar);
 		ar(MAKE_NVP("Color", mDiffuseColor), MAKE_NVP("Emission", mEmissionColor));
 	}
 
@@ -58,5 +53,8 @@ namespace BHive
 		REFLECT_PROPERTY(mDiffuseColor)
 		REFLECT_PROPERTY(mEmissionColor)
 		REFLECT_CONSTRUCTOR();
+		rttr::type::register_wrapper_converter_for_base_classes<Ref<LambertMaterial>>();
 	}
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::LambertMaterial)

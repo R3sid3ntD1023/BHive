@@ -1,6 +1,5 @@
 #include "VulkanInterpreter.h"
 #include "DescriptorCache.h"
-#include "VulkanBackendMaterial.h"
 #include "VulkanConversions.h"
 #include "VulkanPipeline.h"
 #include "VulkanShader.h"

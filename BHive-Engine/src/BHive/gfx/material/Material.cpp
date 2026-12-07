@@ -1,32 +1,36 @@
 #include "Material.h"
-#include "core/utils/Hash.h"
 #include "gfx/ShaderManager.h"
-#include "gfx/Texture.h"
 #include "gfx/renderers/Renderer.h"
 #include "gfx/shader/Shader.h"
 
 namespace BHive
 {
 	Material::Material(const std::string &shaderProgramName)
-		: mShaderProgramName(shaderProgramName)
+		: mShaderProgramName(shaderProgramName),
+		  mBackendMaterial(shaderProgramName)
 	{
-		mBackendMaterial = IMaterialBackendInterface::Create(mShaderProgramName);
 	}
 
 	IMaterial &Material::SetParam(const std::string &name, const MaterialParam &param) &
 	{
-		mBackendMaterial->SetParam(name, param);
+		mBackendMaterial.SetParam(name, param);
 		return *this;
 	}
 
 	IMaterial &Material::SetTexture(const std::string &name, const TextureBinding &texture) &
 	{
-		auto t = texture;
-		if (!t.Texture)
-			t.Texture = Renderer::Get().GetWhiteTexture();
+		if (texture.Texture)
+			mBackendMaterial.SetTexture(name, texture);
+		else
+			mBackendMaterial.SetTexture(name, TextureBinding{Renderer::Get().GetWhiteTexture(), texture.BaseMipLevel, texture.BaseArrayLayer});
 
-		mBackendMaterial->SetTexture(name, t);
 		return *this;
+	}
+
+	void Material::SetTextureAsset(const std::string &name, AssetHandle<Texture> texture)
+	{
+		mTextureHandles[name] = texture;
+		SetTexture(name, TextureBinding{texture.Get()});
 	}
 
 	IMaterial &Material::SetSurfaceType(ESurfaceType surfaceType)
@@ -37,14 +41,14 @@ namespace BHive
 
 	MaterialSnapshot Material::CreateSnapshot() const
 	{
-		auto snapshot = mBackendMaterial->CreateSnapshot();
+		auto snapshot = mBackendMaterial.CreateSnapshot();
 		snapshot.Flags = mFlags;
 		return snapshot;
 	}
 
 	MaterialSnapshot Material::CreateSnapshot(EShaderMeshType meshType) const
 	{
-		auto snapshot = mBackendMaterial->CreateSnapshot();
+		auto snapshot = mBackendMaterial.CreateSnapshot();
 		snapshot.Flags = mFlags;
 		if (meshType == EShaderMeshType::None)
 			return snapshot;
@@ -72,14 +76,17 @@ namespace BHive
 		return snapshot;
 	}
 
-	void Material::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void Material::Serialize(Ar &ar)
 	{
-		Asset::Save(ar);
-	}
-
-	void Material::Load(cereal::BinaryInputArchive &ar)
-	{
-		Asset::Load(ar);
+		Asset::SerializeBase(ar);
+		ar(MAKE_NVP("ShaderName", mShaderProgramName), MAKE_NVP("SurfaceType", mSurfaceType), MAKE_NVP("Textures", mTextureHandles), MAKE_NVP("Flags", mFlags));
+		if constexpr (Ar::is_loading::value)
+		{
+			mBackendMaterial = MaterialBackend(mShaderProgramName);
+			for (const auto &[name, texture] : mTextureHandles)
+				SetTexture(name, TextureBinding{texture.Get()});
+		}
 	}
 
 	REFLECT(TextureBinding)
@@ -103,3 +110,5 @@ namespace BHive
 	}
 
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::Material)

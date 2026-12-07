@@ -110,16 +110,11 @@ namespace BHive
 		}
 	}
 
-	void StandardMaterial::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void StandardMaterial::Serialize(Ar &ar)
 	{
-		Material::Save(ar);
-		ar(mAlbedo, mEmission, mMetalness, mRoughness, mOpacity, mDepthScale, mTiling, mFlags);
-	}
-
-	void StandardMaterial::Load(cereal::BinaryInputArchive &ar)
-	{
-		Material::Load(ar);
-		ar(mAlbedo, mEmission, mMetalness, mRoughness, mOpacity, mDepthScale, mTiling, mFlags);
+		Material::Serialize(ar);
+		ar(MAKE_NVP(mAlbedo), MAKE_NVP(mEmission), MAKE_NVP(mMetalness), MAKE_NVP(mRoughness), MAKE_NVP(mOpacity), MAKE_NVP(mDepthScale), MAKE_NVP(mTiling), MAKE_NVP(mFlags));
 	}
 
 	bool StandardMaterial::ShouldCastShadows() const
@@ -149,3 +144,5 @@ namespace BHive
 	}
 
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::StandardMaterial)

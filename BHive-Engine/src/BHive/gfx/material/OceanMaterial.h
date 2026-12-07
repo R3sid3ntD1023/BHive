@@ -21,10 +21,6 @@ namespace BHive
 
 		std::vector<std::string> GetShaderDefinitions() const override { return {"MATERIAL_OCEAN"}; }
 
-		void Save(cereal::BinaryOutputArchive &ar) const override {};
-
-		void Load(cereal::BinaryInputArchive &ar) override {};
-
 		REFLECTABLEV(Material)
 	};
 

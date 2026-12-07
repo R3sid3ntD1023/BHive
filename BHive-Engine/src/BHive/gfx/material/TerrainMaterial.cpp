@@ -7,17 +7,10 @@ namespace BHive
 	{
 	}
 
-	void TerrainMaterial::Save(cereal::BinaryOutputArchive &ar) const
-	{
-	}
-
-	void TerrainMaterial::Load(cereal::BinaryInputArchive &ar)
-	{
-	}
-
 	REFLECT(TerrainMaterial)
 	{
-		BEGIN_REFLECT(TerrainMaterial);
+		BEGIN_REFLECT(TerrainMaterial) REFLECT_CONSTRUCTOR();
+		rttr::type::register_wrapper_converter_for_base_classes<Ref<TerrainMaterial>>();
 	}
 
 	SkyMaterial::SkyMaterial()
@@ -61,6 +54,10 @@ namespace BHive
 
 	REFLECT(SkyMaterial)
 	{
-		BEGIN_REFLECT(SkyMaterial);
+		BEGIN_REFLECT(SkyMaterial) REFLECT_CONSTRUCTOR()(CONSTRUCTOR_POLICY_SHARED);
+		rttr::type::register_wrapper_converter_for_base_classes<Ref<SkyMaterial>>();
 	}
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::TerrainMaterial)
+REGISTER_ASSET_SERIALIZER(BHive::SkyMaterial)

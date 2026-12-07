@@ -35,24 +35,46 @@ namespace BHive
 		}
 	};
 
-	class IMaterialBackendInterface
+	struct ShaderTemplate;
+
+	class BHIVE_API MaterialBackend
 	{
 	public:
-		virtual ~IMaterialBackendInterface() = default;
+		MaterialBackend() = default;
 
-		virtual void SetTexture(const std::string &name, const TextureBinding &texture) = 0;
+		MaterialBackend(const std::string &shaderProgramName);
 
-		virtual void SetParam(const std::string &name, const MaterialParam &value) = 0;
+		void SetTexture(const std::string &name, const TextureBinding &texture);
 
-		virtual MaterialSnapshot CreateSnapshot() const = 0;
+		virtual bool SetTexture(uint64_t hash, const TextureBinding &texture);
+
+		void SetParam(const std::string &name, const MaterialParam &value);
+
+		virtual bool SetParam(uint64_t hash, const MaterialParam &value);
+
+		virtual MaterialSnapshot CreateSnapshot() const;
+
 		virtual MaterialSnapshot CreateSnapshot(EShaderMeshType meshType) const { return CreateSnapshot(); }
 
 		void SetFlags(EMaterialFlags flags) { mFlags = flags; };
 
-		static Ref<IMaterialBackendInterface> Create(const std::string &shaderProgramName);
+	private:
+		void Initialize(const std::string &shader);
 
-	protected:
+	private:
 		EMaterialFlags mFlags = EMaterialFlags::None;
+
+		std::string mShaderProgramName;
+
+		ShaderPtr mShaderProgram;
+
+		const ShaderTemplate *mShaderTemplate = nullptr;
+
+		std::vector<std::byte> mPushConstantData;
+
+		std::unordered_map<uint32_t, BufferBinding> mBufferBindings;
+
+		std::unordered_map<uint32_t, TextureBinding> mTextureBindings;
 	};
 
 	class BHIVE_API IMaterial

@@ -15,10 +15,6 @@ namespace BHive
 
 		std::vector<std::string> GetShaderDefinitions() const override { return {"MATERIAL_TERRAIN"}; }
 
-		void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		void Load(cereal::BinaryInputArchive &ar) override;
-
 		REFLECTABLEV(Material)
 	};
 
@@ -42,10 +38,6 @@ namespace BHive
 		const FSkyBakeParameters &GetBakeParameters() const { return mBakeParameters; }
 
 		std::vector<std::string> GetShaderDefinitions() const override { return {"MATERIAL_SKY"}; }
-
-		void Save(cereal::BinaryOutputArchive &ar) const override {};
-
-		void Load(cereal::BinaryInputArchive &ar) override {};
 
 		REFLECTABLEV(Material)
 
