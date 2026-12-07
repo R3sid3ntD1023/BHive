@@ -4,14 +4,10 @@
 namespace BHive
 {
 
-	void TerrainAsset::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void TerrainAsset::Serialize(Ar &ar)
 	{
-		ar(Parameters, Heights, HeightResolution, WeightMaps, Holes);
-	}
-
-	void TerrainAsset::Load(cereal::BinaryInputArchive &ar)
-	{
-		ar(Parameters, Heights, HeightResolution, WeightMaps, Holes);
+		ar(MAKE_NVP(Parameters), MAKE_NVP(Heights), MAKE_NVP(HeightResolution), MAKE_NVP(WeightMaps), MAKE_NVP(Holes));
 	}
 
 	Terrain::Terrain(Ref<TerrainAsset> asset)
@@ -91,9 +87,14 @@ namespace BHive
 
 	bool Terrain::IsWalkable(float x, float z) const
 	{
-		// auto n = Normal(x, z);
-		// auto h = Height(x, z);
-		auto slope = Slope(x, z);
+		return IsSlopeWalkable(Slope(x, z));
+	}
+
+	bool Terrain::IsSlopeWalkable(float slope) const
+	{
+		if (slope < 0.0f || slope > 180.0f || !mAsset)
+			return false;
+
 		bool slopeOk = slope <= mAsset->Parameters.MaxSlope;
 
 		return slopeOk;
@@ -117,6 +118,14 @@ namespace BHive
 
 		const float terrainSize = params.WorldHalfSize * 2.0f;
 		const float step = 2.0f * params.WorldHalfSize / res;
+		const auto &heights = mAsset->Heights;
+		const float scale = params.Scale;
+		const auto sampleHeight = [&heights, texRes, scale](uint32_t x, uint32_t z)
+		{
+			x = std::min(x, texRes.x - 1);
+			z = std::min(z, texRes.y - 1);
+			return (static_cast<float>(heights[z * texRes.x + x]) / 255.0f - 0.5f) * 2.0f * scale;
+		};
 
 		glm::vec3 minBound(std::numeric_limits<float>::max()), maxBound(std::numeric_limits<float>::lowest());
 
@@ -136,14 +145,14 @@ namespace BHive
 				const uint32_t hx = uint32_t(u * (texRes.x - 1));
 				const uint32_t hz = uint32_t(v * (texRes.y - 1));
 
-				float h = SampleHeightPixel(hx, hz);
+				float h = sampleHeight(hx, hz);
 				float worldX = -params.WorldHalfSize + float(x) * step;
 				float worldZ = -params.WorldHalfSize + float(z) * step;
 
-				float hL = SampleHeightPixel(std::max(hx, 1u) - 1, hz);
-				float hR = SampleHeightPixel(std::min(hx + 1, texRes.x) - 1, hz);
-				float hD = SampleHeightPixel(hx, std::max(hz, 1u) - 1);
-				float hU = SampleHeightPixel(hx, std::min(hz + 1, texRes.y - 1));
+				float hL = sampleHeight(std::max(hx, 1u) - 1, hz);
+				float hR = sampleHeight(std::min(hx + 1, texRes.x) - 1, hz);
+				float hD = sampleHeight(hx, std::max(hz, 1u) - 1);
+				float hU = sampleHeight(hx, std::min(hz + 1, texRes.y - 1));
 
 				float dx = terrainSize / float(res);
 				float dz = terrainSize / float(res);
@@ -178,7 +187,12 @@ namespace BHive
 				uint32_t c = b + 1;
 				uint32_t d = a + 1;
 
-				m.Indices.insert(m.Indices.end(), {a, b, c, a, c, d});
+				m.Indices.emplace_back(a);
+				m.Indices.emplace_back(b);
+				m.Indices.emplace_back(c);
+				m.Indices.emplace_back(a);
+				m.Indices.emplace_back(c);
+				m.Indices.emplace_back(d);
 
 				{
 					auto &p0 = m.Vertices[a].Position;
@@ -282,7 +296,7 @@ namespace BHive
 	REFLECT(TerrainAsset)
 	{
 		BEGIN_REFLECT(TerrainAsset)
-		REFLECT_PROPERTY(Parameters) REFLECT_PROPERTY(Heights) REFLECT_PROPERTY(HeightResolution) REFLECT_PROPERTY(WeightMaps) REFLECT_PROPERTY(Holes);
+		REFLECT_CONSTRUCTOR() REFLECT_PROPERTY(Parameters) REFLECT_PROPERTY(Heights) REFLECT_PROPERTY(HeightResolution) REFLECT_PROPERTY(WeightMaps) REFLECT_PROPERTY(Holes);
 	}
 
 	void TerrainImporter::Import(TerrainAsset &asset, const std::filesystem::path &path)
@@ -304,3 +318,5 @@ namespace BHive
 		}
 	}
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::TerrainAsset)

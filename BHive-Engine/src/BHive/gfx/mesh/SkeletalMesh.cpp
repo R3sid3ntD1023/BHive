@@ -28,3 +28,5 @@ namespace BHive
 		rttr::type::register_wrapper_converter_for_base_classes<Ref<SkeletalMesh>>();
 	}
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::SkeletalMesh)

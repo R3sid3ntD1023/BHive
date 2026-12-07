@@ -2,16 +2,11 @@
 
 namespace BHive
 {
-	void PhysicsMaterial::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void PhysicsMaterial::Serialize(Ar &ar)
 	{
-		Asset::Save(ar);
-		ar(FrictionCoefficient, Bounciness, MassDensity, Damping);
-	}
-
-	void PhysicsMaterial::Load(cereal::BinaryInputArchive &ar)
-	{
-		Asset::Load(ar);
-		ar(FrictionCoefficient, Bounciness, MassDensity, Damping);
+		Asset::SerializeBase(ar);
+		ar(MAKE_NVP(FrictionCoefficient), MAKE_NVP(Bounciness), MAKE_NVP(MassDensity), MAKE_NVP(Damping));
 	}
 
 	REFLECT(PhysicsMaterial)
@@ -23,3 +18,5 @@ namespace BHive
 	}
 
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::PhysicsMaterial)

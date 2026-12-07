@@ -14,8 +14,8 @@ namespace BHive
 
 		void Update(float dt) override;
 		void OnRender(const FComponentRenderContext &context) override;
-		void Save(cereal::BinaryOutputArchive &ar) const override;
-		void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		REFLECTABLEV(Component, ITickable)
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/Core.h"
+#include "core/serialization/SerializeRegistry.h"
 #include "runtime/ITickable.h"
 #include "core/math/Transform.h"
 
@@ -9,6 +10,7 @@ namespace BHive
 	class GameObject;
 	class Renderer;
 	class SceneRenderer;
+	struct Component;
 
 	struct FComponentRenderContext
 	{
@@ -20,6 +22,8 @@ namespace BHive
 
 	struct BHIVE_API Component
 	{
+		static constexpr bool in_place_delete = true;
+
 		virtual ~Component() = default;
 
 		virtual void Begin() {};
@@ -30,9 +34,11 @@ namespace BHive
 
 		virtual void OnDisable() {}
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const;
-
-		virtual void Load(cereal::BinaryInputArchive &ar);
+		template <typename Ar>
+		void Serialize(Ar &ar)
+		{
+			SerializeRegistry::Serialize(*this, ar);
+		}
 
 		virtual void OnRender(const FComponentRenderContext &context) {}
 
@@ -63,3 +69,5 @@ namespace BHive
 	}
 
 } // namespace BHive
+
+#define REGISTER_COMPONENT_SERIALIZER(Type) REGISTER_SERIALIZER(Type)

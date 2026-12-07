@@ -3,14 +3,10 @@
 
 namespace BHive
 {
-	void RelationshipComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void RelationshipComponent::Serialize(Ar &ar)
 	{
-		ar(Parent, Children);
-	}
-
-	void RelationshipComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ar(Parent, Children);
+		ar(MAKE_NVP(Parent), MAKE_NVP(Children));
 	}
 
 	REFLECT(RelationshipComponent)
@@ -19,3 +15,5 @@ namespace BHive
 		REFLECT_PROPERTY_READ_ONLY("Parent", Parent) REFLECT_PROPERTY_READ_ONLY("Children", Children) COMPONENT_IMPL();
 	}
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::RelationshipComponent)

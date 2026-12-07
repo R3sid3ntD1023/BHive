@@ -16,12 +16,14 @@ namespace BHive
 		if (index < mInstances.size())
 		{
 			mInstances[index] = transform;
-			MarkDirty();
 		}
 		else
 		{
-			LOG_WARN("InstancedStaticMeshComponent::SetInstance: Index {} is out of bounds (size: {})", index, mInstances.size());
+			mInstances.resize(index + 1);
+			mInstances[index] = transform;
 		}
+
+		MarkDirty();
 	}
 
 	void InstancedStaticMeshComponent::OnRender(const FComponentRenderContext &context)
@@ -69,17 +71,13 @@ namespace BHive
 		}
 	}
 
-	void InstancedStaticMeshComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void InstancedStaticMeshComponent::Serialize(Ar &ar)
 	{
-		StaticMeshComponent::Save(ar);
-		ar(mInstances);
-	}
-
-	void InstancedStaticMeshComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		StaticMeshComponent::Load(ar);
-		ar(mInstances);
-		MarkDirty();
+		StaticMeshComponent::Serialize(ar);
+		ar(MAKE_NVP(mInstances));
+		if constexpr (Ar::is_loading::value)
+			MarkDirty();
 	}
 
 	REFLECT(InstancedStaticMeshComponent)
@@ -87,3 +85,5 @@ namespace BHive
 		BEGIN_REFLECT(InstancedStaticMeshComponent)(META_DATA(ClassMetaData_ComponentSpawnable, true)) REFLECT_CONSTRUCTOR() COMPONENT_IMPL();
 	}
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::InstancedStaticMeshComponent)

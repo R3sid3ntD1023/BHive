@@ -3,18 +3,7 @@
 
 namespace BHive
 {
-	void TransformComponent::Save(cereal::BinaryOutputArchive &ar) const
-	{
-		ar(Transform);
-	}
-
-	void TransformComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ar(Transform);
-		MarkDirty();
-	}
-
-	RTTR_REGISTRATION
+	REFLECT(FTransform)
 	{
 		BEGIN_REFLECT(FTransform)
 		REFLECT_PROPERTY("Translation", Translation)
@@ -27,3 +16,5 @@ namespace BHive
 		BEGIN_REFLECT(TransformComponent) REFLECT_PROPERTY(Transform) COMPONENT_IMPL();
 	}
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::TransformComponent)

@@ -40,18 +40,16 @@ namespace BHive
 		mPerception.OnDamaged(amount, attackerPosition);
 	}
 
-	void AIPerceptionComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void AIPerceptionComponent::Serialize(Ar &ar)
 	{
-		Component::Save(ar);
-		ar(TargetID, Config, Stimuli, DebugDrawEnabled);
-	}
+		ar(MAKE_NVP(TargetID), MAKE_NVP(Config), MAKE_NVP(Stimuli), MAKE_NVP(DebugDrawEnabled));
 
-	void AIPerceptionComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		Component::Load(ar);
-		ar(TargetID, Config, Stimuli, DebugDrawEnabled);
-		mPerception.Config = Config;
-		mPerception.SetStimuli(Stimuli);
+		if constexpr (Ar::is_loading::value)
+		{
+			mPerception.Config = Config;
+			mPerception.SetStimuli(Stimuli);
+		}
 	}
 
 	REFLECT(AIPerceptionComponent)
@@ -60,3 +58,5 @@ namespace BHive
 			REFLECT_PROPERTY(Stimuli) REFLECT_PROPERTY(DebugDrawEnabled) COMPONENT_IMPL();
 	}
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::AIPerceptionComponent)

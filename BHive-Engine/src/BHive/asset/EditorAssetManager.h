@@ -18,7 +18,9 @@ namespace BHive
 
 		~EditorAssetManager();
 
-		UUID RegisterAsset(Ref<Asset> asset, const std::string &name);
+		void RegisterAsset(Ref<Asset> asset, const std::string &name, const UUID &handle);
+
+		UUID RegisterExternalAsset(Ref<Asset> asset, const std::string &name);
 
 		Ref<Asset> GetAsset(UUID handle) override;
 

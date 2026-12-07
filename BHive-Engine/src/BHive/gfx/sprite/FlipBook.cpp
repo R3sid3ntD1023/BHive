@@ -133,16 +133,11 @@ namespace BHive
 		return 0.0f;
 	}
 
-	void FlipBook::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void FlipBook::Serialize(Ar &ar)
 	{
-		Asset::Save(ar);
-		ar(mIsLooping, mFramesPerSecond, mFrames);
-	}
-
-	void FlipBook::Load(cereal::BinaryInputArchive &ar)
-	{
-		Asset::Load(ar);
-		ar(mIsLooping, mFramesPerSecond, mFrames);
+		Asset::SerializeBase(ar);
+		ar(MAKE_NVP(mIsLooping), MAKE_NVP(mFramesPerSecond), MAKE_NVP(mFrames));
 	}
 
 	REFLECT(FlipBook)
@@ -162,3 +157,5 @@ namespace BHive
 		rttr::type::register_wrapper_converter_for_base_classes<Ref<FlipBook>>();
 	}
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::FlipBook)

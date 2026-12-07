@@ -17,13 +17,8 @@ namespace BHive
 		LOG_TRACE("EditorAssetManager Destructor Called");
 	}
 
-	UUID EditorAssetManager::RegisterAsset(Ref<Asset> asset, const std::string &name)
+	void EditorAssetManager::RegisterAsset(Ref<Asset> asset, const std::string &name, const UUID &handle)
 	{
-		UUID handle{};
-
-		mLoadedAssets[handle] = asset;
-		mMemoryAssets[handle] = asset;
-
 		FAssetMetaData metadata{};
 		metadata.Handle = handle;
 		metadata.Type = asset->get_type();
@@ -32,6 +27,25 @@ namespace BHive
 		metadata.SourceTimeStamp = 0;
 
 		mAssetRegistry[handle] = metadata;
+		mMemoryAssets[handle] = asset;
+		asset->mHandle = handle;
+	}
+
+	UUID EditorAssetManager::RegisterExternalAsset(Ref<Asset> asset, const std::string &name)
+	{
+		UUID handle{};
+		FAssetMetaData metadata{};
+		metadata.Handle = handle;
+		metadata.Type = asset->get_type();
+		metadata.Name = name;
+		metadata.SourcePath = "";
+		metadata.SourceTimeStamp = 0;
+
+		mAssetRegistry[handle] = metadata;
+		mLoadedAssets[handle] = asset;
+		asset->mHandle = handle;
+
+		mPathToHandle[GetAssetPath(metadata.Name)] = handle;
 		Serialize(metadata);
 
 		return handle;
@@ -57,7 +71,9 @@ namespace BHive
 			{
 				const FAssetMetaData &metadata = GetMetaData(handle);
 
-				if (auto asset = mAssetSerializer.Import(GetAssetPath(metadata.Name)))
+				auto path = GetAssetPath(metadata.Name);
+				auto type = metadata.Type;
+				if (auto asset = mAssetSerializer.Import(path, type))
 				{
 					return mLoadedAssets[handle] = asset;
 				}
@@ -106,12 +122,13 @@ namespace BHive
 		if (!asset)
 			return NullID;
 
+		UUID handle{};
+
+		asset->mHandle = handle;
 		auto assetPath = GetAssetPath(name);
 
 		if (!mAssetSerializer.Export(asset, assetPath))
 			return NullID;
-
-		UUID handle{};
 
 		FAssetMetaData metadata{};
 		metadata.Handle = handle;
@@ -122,6 +139,7 @@ namespace BHive
 
 		mAssetRegistry[handle] = metadata;
 		mLoadedAssets[handle] = asset;
+
 		mPathToHandle[GetAssetPath(metadata.Name)] = handle;
 
 		Serialize(metadata);
@@ -267,7 +285,7 @@ namespace BHive
 				return;
 
 			cereal::JSONOutputArchive ar(out);
-			ar(metaData);
+			ar(MAKE_NVP("MetaData", metaData));
 		}
 		catch (std::exception &e)
 		{
@@ -284,43 +302,56 @@ namespace BHive
 		if (!std::filesystem::exists(directory))
 			return;
 
-		try
+		for (auto &entry : std::filesystem::recursive_directory_iterator(directory))
 		{
-			for (auto &entry : std::filesystem::recursive_directory_iterator(directory))
+			const auto &path = entry.path();
+			const auto &ext = path.extension();
+
+			if (ext != ".meta")
+				continue;
+
+			FAssetMetaData metaData{};
+
+			try
 			{
-				const auto &path = entry.path();
-				const auto &ext = path.extension();
-
-				if (ext != ".meta")
-					continue;
-
 				std::ifstream in(path, std::ios::in);
 				cereal::JSONInputArchive ar(in);
-				FAssetMetaData metaData{};
-				ar(metaData);
+				ar(MAKE_NVP("MetaData", metaData));
+
+				if (!metaData.SourcePath.empty())
+				{
+					auto path = GetDirectory() / metaData.SourcePath;
+					if (!std::filesystem::exists(path))
+					{
+						LOG_WARN("EditorAssetManager::Deserialize() Source file {} does not exist for asset {}", path.string(), metaData.Handle.ToString());
+						continue;
+					}
+				}
 
 				mAssetRegistry.emplace(metaData.Handle, metaData);
 				mPathToHandle.emplace(metaData.SourcePath, metaData.Handle);
 			}
-
-			for (auto &[handle, metaData] : mAssetRegistry)
+			catch (std::exception &e)
 			{
-				if (IsAssetOutofDate(metaData))
-				{
-					ReimportAsset(handle);
-				}
+				LOG_ERROR("EditorAssetManager::Deserialize() ERROR: File: {} -  {}", path.string(), e.what());
 			}
 		}
-		catch (std::exception &e)
+
+		for (auto &[handle, metaData] : mAssetRegistry)
 		{
-			LOG_ERROR("EditorAssetManager::Deserialize() ERROR: {}", e.what());
+			if (IsAssetOutofDate(metaData))
+			{
+				ReimportAsset(handle);
+			}
 		}
 	}
 
 	bool EditorAssetManager::IsAssetOutofDate(const FAssetMetaData &metaData) const
 	{
-		if (metaData.SourcePath.empty())
+		if (!std::filesystem::exists(metaData.SourcePath))
+		{
 			return false;
+		}
 
 		auto timestamp = std::filesystem::last_write_time(metaData.SourcePath).time_since_epoch().count();
 		return timestamp > metaData.SourceTimeStamp;

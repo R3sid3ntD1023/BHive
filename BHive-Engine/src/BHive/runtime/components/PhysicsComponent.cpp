@@ -100,16 +100,6 @@ namespace BHive
 		return EBodyType::Static;
 	}
 
-	void PhysicsComponent::Save(cereal::BinaryOutputArchive &ar) const
-	{
-		ar(Settings);
-	}
-
-	void PhysicsComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ar(Settings);
-	}
-
 	REFLECT(PhysicsSettings)
 	{
 		{
@@ -138,3 +128,5 @@ namespace BHive
 		BEGIN_REFLECT(PhysicsComponent)(META_DATA(ClassMetaData_ComponentSpawnable, true)) REFLECT_CONSTRUCTOR() REFLECT_PROPERTY(Settings) COMPONENT_IMPL();
 	}
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::PhysicsComponent)

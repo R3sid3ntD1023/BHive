@@ -52,3 +52,5 @@ namespace BHive
 		REFLECT_PROPERTY_READ_ONLY("Children", Children);
 	}
 } // namespace BHive
+
+REGISTER_ASSET_BASE_SERIALIZER(BHive::Skeleton)

@@ -15,9 +15,11 @@ namespace BHive
 		StaticMeshComponent() = default;
 		StaticMeshComponent(const StaticMeshComponent &other) = default;
 
-		void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar)
+		{
+			ar(MAKE_NVP(mOverrideMaterials), MAKE_NVP(mStaticMeshAsset));
+		}
 
 		void OnRender(const FComponentRenderContext &context) override;
 

@@ -37,3 +37,5 @@ namespace BHive
 		REFLECT_PROPERTY_READ_ONLY("Duration", mDuration);
 	}
 } // namespace BHive
+
+REGISTER_ASSET_BASE_SERIALIZER(BHive::SkeletalAnimation)

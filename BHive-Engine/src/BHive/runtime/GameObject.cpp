@@ -2,20 +2,21 @@
 #include "components/RelationshipComponent.h"
 #include "components/TagComponent.h"
 #include "components/TransformComponent.h"
+#include "runtime/World.h"
 
 namespace BHive
 {
-	GameObject::GameObject(const entt::entity &handle, World *world)
-		: mEntity(handle),
-		  mWorld(world)
+	GameObject::GameObject(World *world)
+		: mWorld(world),
+		  mEntity(GetRegistry().create())
 	{
 		AddComponent<TagComponent>();
 		AddComponent<TransformComponent>();
 		AddComponent<RelationshipComponent>();
 	}
 
-	GameObject::GameObject(const std::string &name, const entt::entity &handle, World *world)
-		: GameObject(handle, world)
+	GameObject::GameObject(const std::string &name, World *world)
+		: GameObject(world)
 	{
 		SetName(name);
 	}
@@ -79,38 +80,6 @@ namespace BHive
 	void GameObject::SetLocalTransform(const FTransform &transform)
 	{
 		GetComponent<TransformComponent>()->SetTransform(transform);
-	}
-
-	void GameObject::Save(cereal::BinaryOutputArchive &ar) const
-	{
-		ar(mComponents.size());
-
-		for (auto component : mComponents)
-		{
-			ar(component->get_type());
-			component->Save(ar);
-		}
-	}
-
-	void GameObject::Load(cereal::BinaryInputArchive &ar)
-	{
-		size_t num_components = 0;
-		ar(num_components);
-
-		for (size_t i = 0; i < num_components; i++)
-		{
-			rttr::type type = InvalidType;
-
-			ar(type);
-
-			Component *component = GetOrAddComponent(type);
-
-			if (component)
-			{
-				component->Load(ar);
-				component->MarkDirty();
-			}
-		}
 	}
 
 	Component *GameObject::GetOrAddComponent(const rttr::type &type)
@@ -268,9 +237,19 @@ namespace BHive
 		return GetComponent<RelationshipComponent>()->Children.size() > 0;
 	}
 
+	entt::registry &GameObject::GetRegistry()
+	{
+		return mWorld->GetRegistry();
+	}
+
+	const entt::registry &GameObject::GetRegistry() const
+	{
+		return static_cast<const World &>(*mWorld).GetRegistry();
+	}
+
 	REFLECT(GameObject)
 	{
 		BEGIN_REFLECT(GameObject)
-		REFLECT_CONSTRUCTOR(const entt::entity &, World *);
+		REFLECT_CONSTRUCTOR(World *);
 	}
 } // namespace BHive

@@ -22,6 +22,8 @@
 #include <cereal/archives/json.hpp>
 #include <cereal/cereal.hpp>
 
+#include "core/serialization/SerializeRegistry.h"
+
 #define CEREAL_BASE(cls, archive) cereal::base_class<cls>(this)
 
 #define MAKE_BINARY(data, size) cereal::binary_data(data, size)

@@ -37,8 +37,8 @@ namespace BHive
 		}
 		const std::vector<StimulusResult> &GetStimuli() const { return mPerception.GetStimuli(); }
 
-		void Save(cereal::BinaryOutputArchive &ar) const override;
-		void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		REFLECTABLEV(Component, ITickable)
 

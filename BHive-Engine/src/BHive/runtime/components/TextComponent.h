@@ -13,9 +13,8 @@ namespace BHive
 
 		std::string Text;
 
-		void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		REFLECTABLEV(Component)
 	};

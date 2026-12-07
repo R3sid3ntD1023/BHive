@@ -41,13 +41,13 @@ namespace BHive
 		template <typename A>
 		inline void Save(A &ar) const
 		{
-			ar(Translation, Rotation, Scale);
+			ar(MAKE_NVP(Translation), MAKE_NVP(Rotation), MAKE_NVP(Scale));
 		}
 
 		template <typename A>
 		inline void Load(A &ar)
 		{
-			ar(Translation, Rotation, Scale);
+			ar(MAKE_NVP(Translation), MAKE_NVP(Rotation), MAKE_NVP(Scale));
 		}
 
 		static FTransform FromForwardVector(const glm::vec3 &direction);

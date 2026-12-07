@@ -30,14 +30,10 @@ namespace BHive
 		DestroyInstance();
 	}
 
-	void InputComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void InputComponent::Serialize(Ar &ar)
 	{
-		ar(Context);
-	}
-
-	void InputComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ar(Context);
+		ar(MAKE_NVP(Context));
 	}
 
 	REFLECT(InputComponent)
@@ -45,3 +41,5 @@ namespace BHive
 		BEGIN_REFLECT(InputComponent)(META_DATA(ClassMetaData_ComponentSpawnable, true)) REFLECT_CONSTRUCTOR() REFLECT_PROPERTY(Context) COMPONENT_IMPL();
 	}
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::InputComponent)

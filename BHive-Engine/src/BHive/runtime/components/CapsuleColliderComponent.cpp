@@ -4,15 +4,11 @@
 
 namespace BHive
 {
-	void CapsuleColliderComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void CapsuleColliderComponent::Serialize(Ar &ar)
 	{
-		ColliderComponent::Save(ar);
-		ar(Radius, HalfHeight);
-	}
-	void CapsuleColliderComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ColliderComponent::Load(ar);
-		ar(Radius, HalfHeight);
+		ColliderComponent::Serialize(ar);
+		ar(MAKE_NVP(Radius), MAKE_NVP(HalfHeight));
 	}
 	void *CapsuleColliderComponent::GetGeometry()
 	{
@@ -26,3 +22,5 @@ namespace BHive
 			REFLECT_PROPERTY(HalfHeight)(META_DATA(EPropertyMetaData_Default, 1.0f)) COMPONENT_IMPL();
 	}
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::CapsuleColliderComponent)

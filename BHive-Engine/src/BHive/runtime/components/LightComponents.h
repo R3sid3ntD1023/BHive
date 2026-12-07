@@ -8,8 +8,8 @@ namespace BHive
 	class BHIVE_API DirectionalLightComponent : public Component
 	{
 	public:
-		virtual void Save(cereal::BinaryOutputArchive &ar) const override;
-		virtual void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		void OnRender(const FComponentRenderContext &context) override;
 
@@ -21,8 +21,8 @@ namespace BHive
 	class BHIVE_API PointLightComponent : public Component
 	{
 	public:
-		virtual void Save(cereal::BinaryOutputArchive &ar) const override;
-		virtual void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		void OnRender(const FComponentRenderContext &context) override;
 
@@ -36,8 +36,8 @@ namespace BHive
 	class BHIVE_API SpotLightComponent : public Component
 	{
 	public:
-		virtual void Save(cereal::BinaryOutputArchive &ar) const override;
-		virtual void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		void OnRender(const FComponentRenderContext &context) override;
 

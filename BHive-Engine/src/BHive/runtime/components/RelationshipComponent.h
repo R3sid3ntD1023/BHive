@@ -13,8 +13,8 @@ namespace BHive
 	{
 		RelationshipComponent() = default;
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const;
-		virtual void Load(cereal::BinaryInputArchive &ar);
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		UUID Parent = NullID;
 		ChildrenList Children;

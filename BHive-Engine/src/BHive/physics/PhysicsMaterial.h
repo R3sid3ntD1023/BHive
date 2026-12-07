@@ -17,9 +17,8 @@ namespace BHive
 
 		float Damping = 0.0f;
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		virtual void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		REFLECTABLEV(Asset)
 	};

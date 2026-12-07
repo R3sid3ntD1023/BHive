@@ -39,7 +39,7 @@ namespace BHive
 		template <typename A>
 		void Serialize(A &ar)
 		{
-			ar(PhysicsEnabled, BodyType, Mass, LinearDamping, AngularDamping, GravityEnabled, InitialVelocity, LinearLockAxis, AngularLockAxis);
+			ar(MAKE_NVP(PhysicsEnabled), MAKE_NVP(BodyType), MAKE_NVP(Mass), MAKE_NVP(LinearDamping), MAKE_NVP(AngularDamping), MAKE_NVP(GravityEnabled), MAKE_NVP(InitialVelocity), MAKE_NVP(LinearLockAxis), MAKE_NVP(AngularLockAxis));
 		}
 	};
 
@@ -72,8 +72,11 @@ namespace BHive
 
 		EBodyType GetBodyType() const;
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const override;
-		virtual void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar)
+		{
+			ar(MAKE_NVP(Settings));
+		}
 
 		REFLECTABLEV(Component, ITickable)
 

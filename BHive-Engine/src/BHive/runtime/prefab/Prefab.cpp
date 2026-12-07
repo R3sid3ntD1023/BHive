@@ -9,16 +9,11 @@ namespace BHive
 		mInstance = CreateRef<World>();
 	}
 
-	void Prefab::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void Prefab::Serialize(Ar &ar)
 	{
-		Asset::Save(ar);
-		mInstance->Save(ar);
-	}
-
-	void Prefab::Load(cereal::BinaryInputArchive &ar)
-	{
-		Asset::Load(ar);
-		mInstance->Load(ar);
+		Asset::SerializeBase(ar);
+		ar(cereal::make_nvp("Instance", *mInstance));
 	}
 
 	REFLECT(Prefab)
@@ -29,3 +24,5 @@ namespace BHive
 	}
 
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::Prefab)

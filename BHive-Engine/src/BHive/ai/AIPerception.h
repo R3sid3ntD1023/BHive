@@ -19,8 +19,8 @@ namespace BHive
 		template <typename A>
 		void Serialize(A &ar)
 		{
-			ar(SightRange, SightFovDegrees, CloseRange, SightRate, EyeHeight, SightInterval,
-			   HearingSensitivity, TouchRadius, DamageThreshold);
+			ar(MAKE_NVP(SightRange), MAKE_NVP(SightFovDegrees), MAKE_NVP(CloseRange), MAKE_NVP(SightRate), MAKE_NVP(EyeHeight), MAKE_NVP(SightInterval),
+			   MAKE_NVP(HearingSensitivity), MAKE_NVP(TouchRadius), MAKE_NVP(DamageThreshold));
 		}
 
 		REFLECTABLEV()

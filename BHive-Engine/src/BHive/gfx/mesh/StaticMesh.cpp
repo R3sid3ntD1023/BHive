@@ -8,14 +8,10 @@ namespace BHive
 	{
 	}
 
-	void StaticMesh::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void StaticMesh::Serialize(Ar &ar)
 	{
-		BaseMesh::Save(ar);
-	}
-
-	void StaticMesh::Load(cereal::BinaryInputArchive &ar)
-	{
-		BaseMesh::Load(ar);
+		BaseMesh::Serialize(ar);
 	}
 
 	REFLECT(StaticMesh)
@@ -25,3 +21,5 @@ namespace BHive
 		rttr::type::register_wrapper_converter_for_base_classes<Ref<StaticMesh>>();
 	}
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::StaticMesh)

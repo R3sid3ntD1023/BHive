@@ -4,16 +4,11 @@
 
 namespace BHive
 {
-	void SphereColliderComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void SphereColliderComponent::Serialize(Ar &ar)
 	{
-		ColliderComponent::Save(ar);
-		ar(Radius);
-	}
-
-	void SphereColliderComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ColliderComponent::Load(ar);
-		ar(Radius);
+		ColliderComponent::Serialize(ar);
+		ar(MAKE_NVP(Radius));
 	}
 
 	void *SphereColliderComponent::GetGeometry()
@@ -28,3 +23,5 @@ namespace BHive
 			REFLECT_PROPERTY(Radius)(META_DATA(EPropertyMetaData_Default, .5f));
 	}
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::SphereColliderComponent)

@@ -2,47 +2,44 @@
 
 namespace BHive
 {
-	Ref<Asset> AssetSerializer::Import(const std::filesystem::path &path)
+	Ref<Asset> AssetSerializer::Import(const std::filesystem::path &path, const rttr::type &type)
 	{
+
+		if (!type)
+		{
+			LOG_ERROR("AssetSerializer::Import() failed to read type for {}", path);
+			return nullptr;
+		}
+
+		if (!type.get_constructor())
+		{
+			LOG_ERROR("AssetSerializer::Import() no default constructor found for type {} for {}", type, path);
+			return nullptr;
+		}
+
+		auto var = type.create();
+		if (!var.is_valid())
+		{
+			LOG_ERROR("AssetSerializer::Import() failed to create instance of type {}", type);
+			return nullptr;
+		}
 
 		try
 		{
-			std::ifstream in(path, std::ios::in | std::ios::binary);
+			std::ifstream in(path, std::ios::binary | std::ios::in);
 
 			cereal::BinaryInputArchive ar(in);
 
-			rttr::type type = InvalidType;
-			ar(type);
-
-			if (!type)
-			{
-				LOG_ERROR("AssetFactory::Import() failed to read type for {}", path);
-				return nullptr;
-			}
-
-			if (!type.get_constructor())
-			{
-				LOG_ERROR("AssetFactory::Import() no default constructor found for type {} for {}", type, path);
-				return nullptr;
-			}
-
-			auto var = type.create();
-			if (!var.is_valid())
-			{
-				LOG_ERROR("AssetFactory::Import() failed to create instance of type", type);
-				return nullptr;
-			}
-
 			auto asset = var.get_value<Ref<Asset>>();
-			asset->Load(ar);
+			asset->Serialize(ar);
 
-			LOG_TRACE("AssetFactory::Import() Imported asset from {}", path);
+			LOG_TRACE("AssetSerializer::Import() Imported asset from {}", path);
 
 			return asset;
 		}
-		catch (std::exception &e)
+		catch (const std::exception &e)
 		{
-			LOG_ERROR("AssetFactory::Import() Exception - {}", e.what());
+			LOG_ERROR("AssetSerializer::Import() Exception {} - {}", path, e.what());
 		}
 
 		return nullptr;
@@ -63,18 +60,47 @@ namespace BHive
 
 			std::ofstream out(path, std::ios::out | std::ios::binary);
 			cereal::BinaryOutputArchive ar(out);
+			asset->Serialize(ar);
 
-			ar(asset->get_type());
-			asset->Save(ar);
-
-			LOG_TRACE("AssetFactory::Export() Exported asset to {}", path);
+			LOG_TRACE("AssetSerializer::Export() Exported asset to {}", path);
 			return true;
 		}
 		catch (const std::exception &e)
 		{
-			LOG_ERROR("AssetFactory::Export() Exception - {}", e.what());
+			LOG_ERROR("AssetSerializer::Export() Exception: {} - {}", path, e.what());
 		}
 
 		return false;
 	}
+
+	bool AssetSerializer::ConvertToBinary(const std::filesystem::path &inputPath, const std::filesystem::path &outputPath, Asset *asset)
+	{
+		try
+		{
+			ConvertTo<cereal::JSONInputArchive, cereal::BinaryOutputArchive>(inputPath, outputPath, asset);
+		}
+		catch (const std::exception &e)
+		{
+			LOG_ERROR("AssetSerializer::ConvertToBinary() Exception {} - {}", inputPath.filename().string(), e.what());
+			return false;
+		}
+
+		return true;
+	}
+
+	bool AssetSerializer::ConvertToJSON(const std::filesystem::path &inputPath, const std::filesystem::path &outputPath, Asset *asset)
+	{
+		try
+		{
+			ConvertTo<cereal::BinaryInputArchive, cereal::JSONOutputArchive>(inputPath, outputPath, asset);
+		}
+		catch (const std::exception &e)
+		{
+			LOG_ERROR("AssetSerializer::ConvertToBinary() Exception {} - {}", inputPath.filename().string(), e.what());
+			return false;
+		}
+
+		return true;
+	}
+
 } // namespace BHive

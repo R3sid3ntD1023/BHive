@@ -5,16 +5,11 @@
 namespace BHive
 {
 
-	void BoxColliderComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void BoxColliderComponent::Serialize(Ar &ar)
 	{
-		ColliderComponent::Save(ar);
-		ar(Extents);
-	}
-
-	void BoxColliderComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ColliderComponent::Load(ar);
-		ar(Extents);
+		ColliderComponent::Serialize(ar);
+		ar(MAKE_NVP(Extents));
 	}
 
 	void *BoxColliderComponent::GetGeometry()
@@ -30,3 +25,5 @@ namespace BHive
 	}
 
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::BoxColliderComponent)

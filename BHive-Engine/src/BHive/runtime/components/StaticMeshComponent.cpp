@@ -6,17 +6,6 @@
 namespace BHive
 {
 
-	void StaticMeshComponent::Save(cereal::BinaryOutputArchive &ar) const
-	{
-		ar(mOverrideMaterials, mStaticMeshAsset);
-	}
-
-	void StaticMeshComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ar(mOverrideMaterials, mStaticMeshAsset);
-		MarkDirty();
-	}
-
 	void StaticMeshComponent::SetStaticMesh(AssetHandle<StaticMesh> mesh)
 	{
 		const auto materialCount = mesh ? mesh->GetMaterialCount() : 0;
@@ -37,13 +26,14 @@ namespace BHive
 	void StaticMeshComponent::OnRender(const FComponentRenderContext &context)
 	{
 		auto mesh = GetStaticMesh();
-		if (!mesh && mRenderContext.ContextIndex != -1)
+		if (!mesh)
 		{
-			context.Scene.UpdateMesh(mRenderContext, nullptr);
+			if (mRenderContext)
+				context.Scene.UpdateMesh(mRenderContext, nullptr);
 			return;
 		}
 
-		if (mRenderContext.ContextIndex != -1)
+		if (mRenderContext)
 		{
 
 			if (!mHasSubmittedMaterials)
@@ -78,3 +68,5 @@ namespace BHive
 	}
 
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::StaticMeshComponent)

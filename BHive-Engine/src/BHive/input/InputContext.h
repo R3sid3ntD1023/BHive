@@ -57,9 +57,8 @@ namespace BHive
 
 		bool has_key(const std::string name) const;
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		virtual void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		REFLECTABLEV(Asset)
 

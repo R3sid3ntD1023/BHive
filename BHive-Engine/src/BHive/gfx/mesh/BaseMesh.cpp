@@ -16,18 +16,13 @@ namespace BHive
 		CreateVertexArrayBuffer();
 	}
 
-	void BaseMesh::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void BaseMesh::Serialize(Ar &ar)
 	{
-		Asset::Save(ar);
-		ar(mData);
-	}
-
-	void BaseMesh::Load(cereal::BinaryInputArchive &ar)
-	{
-		Asset::Load(ar);
-		ar(mData);
-
-		Initialize();
+		Asset::SerializeBase(ar);
+		ar(MAKE_NVP(mData));
+		if constexpr (Ar::is_loading::value)
+			Initialize();
 	}
 
 	void BaseMesh::CreateVertexArrayBuffer()
@@ -62,3 +57,5 @@ namespace BHive
 		}
 	}
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::BaseMesh)

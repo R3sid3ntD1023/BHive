@@ -16,9 +16,11 @@ namespace BHive
 
 		const UUID &GetID() const { return mID; }
 
-		void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar)
+		{
+			ar(MAKE_NVP(mID), MAKE_NVP(Name), MAKE_NVP(Group));
+		}
 
 		REFLECTABLEV(Component)
 

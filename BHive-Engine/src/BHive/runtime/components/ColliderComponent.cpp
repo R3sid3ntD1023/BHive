@@ -30,16 +30,6 @@ namespace BHive
 		auto rb = physc->GetRigidBody();
 		ReleaseCollisionShape(rb);
 	}
-	void ColliderComponent::Save(cereal::BinaryOutputArchive &ar) const
-	{
-		ar(CollisionEnabled, Offset, Color, IsTrigger, CollisionChannel, CollisionChannelMasks, PhysicsMaterial);
-	}
-
-	void ColliderComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ar(CollisionEnabled, Offset, Color, IsTrigger, CollisionChannel, CollisionChannelMasks, PhysicsMaterial);
-	}
-
 	void BHive::ColliderComponent::CreateCollsionShape(void *rb, const FTransform &transform)
 	{
 		if (!CollisionEnabled)

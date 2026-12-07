@@ -6,15 +6,12 @@
 namespace BHive
 {
 
-	void SkeletalMeshComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void SkeletalMeshComponent::Serialize(Ar &ar)
 	{
-		ar(mOverrideMaterials);
-	}
-
-	void SkeletalMeshComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ar(mOverrideMaterials);
-		MarkDirty();
+		ar(MAKE_NVP(mOverrideMaterials));
+		if constexpr (Ar::is_loading::value)
+			MarkDirty();
 	}
 
 	void SkeletalMeshComponent::SetSkeletalMesh(AssetHandle<SkeletalMesh> mesh)
@@ -50,3 +47,5 @@ namespace BHive
 			COMPONENT_IMPL();
 	}
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::SkeletalMeshComponent)

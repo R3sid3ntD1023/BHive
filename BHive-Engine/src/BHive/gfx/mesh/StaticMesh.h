@@ -11,9 +11,8 @@ namespace BHive
 		StaticMesh() = default;
 		StaticMesh(const FMeshData &data);
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		virtual void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		REFLECTABLEV(BaseMesh)
 	};

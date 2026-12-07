@@ -23,10 +23,6 @@ namespace BHive
 			}
 		};
 
-		void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		void Load(cereal::BinaryInputArchive &ar) override;
-
 		template <typename Ar>
 		void Serialize(Ar &ar)
 		{
@@ -36,7 +32,11 @@ namespace BHive
 		std::vector<std::string> BlackboardKeys;
 		UUID Root;
 		std::vector<NodeDesc> Nodes;
+
+		REFLECTABLEV(Asset)
 	};
+
+	REFLECT_EXTERN(BehaviorTreeAsset)
 
 	struct BHIVE_API BehaviorTreeComponent : public Component, public ITickable
 	{
@@ -50,9 +50,8 @@ namespace BHive
 
 		void Update(float dt) override;
 
-		void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		Ref<BehaviorTree> GetTreeInstance() const { return mBehaviorTree; }
 

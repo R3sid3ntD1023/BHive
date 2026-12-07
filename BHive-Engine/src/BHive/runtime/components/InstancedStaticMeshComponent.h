@@ -17,9 +17,8 @@ namespace BHive
 
 		const std::vector<FTransform> &GetInstances() const { return mInstances; }
 
-		void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		REFLECTABLEV(StaticMeshComponent)
 

@@ -6,23 +6,19 @@ namespace BHive
 	template <typename A>
 	void Serialize(A &ar, FTextStyle &style)
 	{
-		ar(style.TextColor, style.Thickness, style.Smoothness, style.OutlineColor, style.OutlineThickness, style.OutlineSmoothness);
+		ar(MAKE_NVP("TextColor", style.TextColor), MAKE_NVP("Thickness", style.Thickness), MAKE_NVP("Smoothness", style.Smoothness), MAKE_NVP("OutlineColor", style.OutlineColor), MAKE_NVP("OutlineThickness", style.OutlineThickness), MAKE_NVP("OutlineSmoothness", style.OutlineSmoothness));
 	}
 
 	template <typename A>
 	void Serialize(A &ar, FTextParams &params)
 	{
-		ar(params.Kerning, params.LineSpacing, params.Style);
+		ar(MAKE_NVP("Kerning", params.Kerning), MAKE_NVP("LineSpacing", params.LineSpacing), MAKE_NVP("Style", params.Style));
 	}
 
-	void TextComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void TextComponent::Serialize(Ar &ar)
 	{
-		ar(Size, Params, Text);
-	}
-
-	void TextComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ar(Size, Params, Text);
+		ar(MAKE_NVP(Size), MAKE_NVP(Params), MAKE_NVP(Text));
 	}
 
 	REFLECT(TextComponent)
@@ -49,3 +45,5 @@ namespace BHive
 	}
 
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::TextComponent)

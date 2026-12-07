@@ -9,8 +9,8 @@ namespace BHive
 
 		glm::vec3 Extents{0.5f};
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const override;
-		virtual void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		virtual AABB GetBoundingBox() const { return FBox{{}, Extents}; }
 

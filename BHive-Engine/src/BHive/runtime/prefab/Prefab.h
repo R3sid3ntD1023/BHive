@@ -13,9 +13,8 @@ namespace BHive
 
 		const Ref<World> &GetInstance() const { return mInstance; }
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		virtual void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		REFLECTABLEV(Asset)
 

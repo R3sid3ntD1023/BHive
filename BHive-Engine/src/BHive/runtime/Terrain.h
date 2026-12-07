@@ -20,7 +20,7 @@ namespace BHive
 		template <typename Ar>
 		void Serialize(Ar &ar)
 		{
-			ar(MaxSlope, WorldHalfSize, Scale, Resolution);
+			ar(MAKE_NVP(MaxSlope), MAKE_NVP(WorldHalfSize), MAKE_NVP(Scale), MAKE_NVP(Resolution));
 		}
 
 		REFLECTABLE()
@@ -35,7 +35,7 @@ namespace BHive
 		template <typename Ar>
 		void Serialize(Ar &ar)
 		{
-			ar(Size, Center, Extent);
+			ar(MAKE_NVP(Size), MAKE_NVP(Center), MAKE_NVP(Extent));
 		}
 
 		bool operator==(const FShoreParameters &rhs) const { return Size == rhs.Size && Center == rhs.Center && Extent == rhs.Extent; }
@@ -52,9 +52,8 @@ namespace BHive
 		std::vector<glm::vec4> WeightMaps;
 		std::vector<uint8_t> Holes;
 
-		void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		REFLECTABLEV(Asset)
 	};
@@ -78,6 +77,8 @@ namespace BHive
 		glm::vec3 Normal(float x, float z) const;
 
 		bool IsWalkable(float x, float z) const;
+
+		bool IsSlopeWalkable(float slope) const;
 
 		uint32_t GetHalfSize() const override { return mAsset->Parameters.WorldHalfSize; }
 

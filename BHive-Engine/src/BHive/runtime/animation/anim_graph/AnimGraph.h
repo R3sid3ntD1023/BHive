@@ -24,9 +24,8 @@ namespace BHive
 
 		void remove_node(const UUID &node_id);
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const;
-
-		virtual void Load(cereal::BinaryInputArchive &ar);
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		const Nodes &get_nodes() { return mNodes; }
 

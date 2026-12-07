@@ -9,8 +9,11 @@ namespace BHive
 		TransformComponent() = default;
 		TransformComponent(const TransformComponent &) = default;
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const;
-		virtual void Load(cereal::BinaryInputArchive &ar);
+		template <typename Ar>
+		void Serialize(Ar &ar)
+		{
+			ar(MAKE_NVP(Transform));
+		}
 
 		FTransform Transform{};
 

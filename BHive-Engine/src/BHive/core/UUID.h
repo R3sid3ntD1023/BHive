@@ -16,10 +16,11 @@ namespace BHive
 	public:
 		UUID();
 		UUID(uint64_t high, uint64_t low);
+		UUID(const std::string &idv4);
 		UUID(const UUID &) = default;
 		UUID(NullID_t);
 
-		bool IsValid() const { return mHigh != 0ULL && mLow != 0ULL; }
+		bool IsValid() const { return mHigh != 0ULL || mLow != 0ULL; }
 
 		uint64_t Hash() const { return mHigh ^ (mLow * 0x93779b97f4a7c15ULL); };
 

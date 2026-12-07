@@ -6,11 +6,8 @@
 namespace BHive
 {
 
-	void DirectionalLightComponent::Save(cereal::BinaryOutputArchive &ar) const
-	{
-		ar(MAKE_NVP(Color));
-	}
-	void DirectionalLightComponent::Load(cereal::BinaryInputArchive &ar)
+	template <typename Ar>
+	void DirectionalLightComponent::Serialize(Ar &ar)
 	{
 		ar(MAKE_NVP(Color));
 	}
@@ -22,12 +19,8 @@ namespace BHive
 		context.Scene.Submit(light);
 	}
 
-	void PointLightComponent::Save(cereal::BinaryOutputArchive &ar) const
-	{
-		ar(MAKE_NVP(Color), MAKE_NVP(Radius));
-	}
-
-	void PointLightComponent::Load(cereal::BinaryInputArchive &ar)
+	template <typename Ar>
+	void PointLightComponent::Serialize(Ar &ar)
 	{
 		ar(MAKE_NVP(Color), MAKE_NVP(Radius));
 	}
@@ -43,12 +36,8 @@ namespace BHive
 		context.Scene.Submit(light);
 	}
 
-	void SpotLightComponent::Save(cereal::BinaryOutputArchive &ar) const
-	{
-		ar(MAKE_NVP(Color), MAKE_NVP(Radius), MAKE_NVP(InnerCutoff), MAKE_NVP(OuterCutoff));
-	}
-
-	void SpotLightComponent::Load(cereal::BinaryInputArchive &ar)
+	template <typename Ar>
+	void SpotLightComponent::Serialize(Ar &ar)
 	{
 		ar(MAKE_NVP(Color), MAKE_NVP(Radius), MAKE_NVP(InnerCutoff), MAKE_NVP(OuterCutoff));
 	}
@@ -89,3 +78,7 @@ namespace BHive
 	}
 
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::DirectionalLightComponent)
+REGISTER_COMPONENT_SERIALIZER(BHive::PointLightComponent)
+REGISTER_COMPONENT_SERIALIZER(BHive::SpotLightComponent)

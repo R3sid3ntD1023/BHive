@@ -32,14 +32,10 @@ namespace BHive
 			Audio->Stop();
 	}
 
-	void AudioComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void AudioComponent::Serialize(Ar &ar)
 	{
-		ar(AutoPlay, Audio);
-	}
-
-	void AudioComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ar(AutoPlay, Audio);
+		ar(MAKE_NVP(AutoPlay), MAKE_NVP(Audio));
 	}
 
 	REFLECT(AudioComponent)
@@ -48,3 +44,5 @@ namespace BHive
 		(META_DATA(ClassMetaData_ComponentSpawnable, true)) REFLECT_CONSTRUCTOR() REFLECT_PROPERTY(AutoPlay) REFLECT_PROPERTY(Audio) COMPONENT_IMPL();
 	}
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::AudioComponent)

@@ -6,11 +6,13 @@
 #include "core/UUID.h"
 #include "core/math/Transform.h"
 #include "core/math/boundingbox/AABB.h"
-#include "World.h"
 #include "runtime/Component.h"
+#include <entt/entt.hpp>
 
 namespace BHive
 {
+	class World;
+
 	DECLARE_EVENT(FOnDestroyed, GameObject *);
 
 	using ComponentList = std::unordered_set<Component *>;
@@ -22,9 +24,11 @@ namespace BHive
 
 		FOnDestroyedEvent OnDestroyedEvent;
 
-		GameObject(const entt::entity &handle, World *world);
+		GameObject() = default;
 
-		GameObject(const std::string &name, const entt::entity &handle, World *world);
+		GameObject(World *world);
+
+		GameObject(const std::string &name, World *world);
 
 		GameObject(const GameObject &) = default;
 
@@ -40,7 +44,7 @@ namespace BHive
 		T *AddComponent(TArgs &&...args)
 		{
 			ASSERT(!HasComponent<T>())
-			auto component = &mWorld->mRegistry.emplace<T>(mEntity, std::forward<TArgs>(args)...);
+			auto component = &GetRegistry().emplace<T>(mEntity, std::forward<TArgs>(args)...);
 			AddComponent(component);
 			return component;
 		}
@@ -48,7 +52,7 @@ namespace BHive
 		template <typename T>
 		T *EmplaceOrReplaceComponent(Component *component)
 		{
-			auto new_component = &mWorld->mRegistry.emplace_or_replace<T>(mEntity, *dynamic_cast<T *>(component));
+			auto new_component = &GetRegistry().emplace_or_replace<T>(mEntity, *dynamic_cast<T *>(component));
 			AddComponent(new_component);
 			return new_component;
 		}
@@ -60,25 +64,25 @@ namespace BHive
 
 			T *component = GetComponent<T>();
 			mComponents.erase(component);
-			mWorld->mRegistry.remove<T>(mEntity);
+			GetRegistry().remove<T>(mEntity);
 		}
 
 		template <typename T>
 		T *GetComponent()
 		{
-			return &mWorld->mRegistry.get<T>(mEntity);
+			return &GetRegistry().get<T>(mEntity);
 		}
 
 		template <typename T>
 		const T *GetComponent() const
 		{
-			return &mWorld->mRegistry.get<T>(mEntity);
+			return &GetRegistry().get<T>(mEntity);
 		}
 
 		template <typename T>
 		bool HasComponent() const
 		{
-			return mWorld->mRegistry.any_of<T>(mEntity);
+			return GetRegistry().any_of<T>(mEntity);
 		}
 
 		void SetName(const std::string &name);
@@ -89,9 +93,45 @@ namespace BHive
 
 		PhysicsComponent *GetPhysicsComponent();
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const;
+		template <typename Ar>
+		void Serialize(Ar &ar)
+		{
+			if constexpr (Ar::is_loading::value)
+			{
+				size_t num_components = 0;
+				ar(MAKE_NVP(num_components));
 
-		virtual void Load(cereal::BinaryInputArchive &ar);
+				for (size_t i = 0; i < num_components; i++)
+				{
+					rttr::type type = InvalidType;
+					const auto typeName = std::string("ComponentType") + std::to_string(i);
+					ar(MAKE_NVP(typeName.c_str(), type));
+
+					Component *component = GetOrAddComponent(type);
+					if (component)
+					{
+						const auto componentName = std::string("Component") + std::to_string(i);
+						ar(MAKE_NVP(componentName.c_str(), *component));
+						component->MarkDirty();
+					}
+				}
+			}
+			else
+			{
+				size_t num_components = mComponents.size();
+				ar(MAKE_NVP(num_components));
+				size_t i = 0;
+				for (auto component : mComponents)
+				{
+					rttr::type type = component->get_type();
+					const auto typeName = std::string("ComponentType") + std::to_string(i);
+					const auto componentName = std::string("Component") + std::to_string(i);
+					ar(MAKE_NVP(typeName.c_str(), type));
+					ar(MAKE_NVP(componentName.c_str(), *component));
+					i++;
+				}
+			}
+		}
 
 		void SetParent(GameObject *object);
 
@@ -141,6 +181,10 @@ namespace BHive
 		void AddComponent(Component *component);
 
 		Component *GetOrAddComponent(const rttr::type &type);
+
+		entt::registry &GetRegistry();
+
+		const entt::registry &GetRegistry() const;
 
 	protected:
 		World *mWorld = nullptr;

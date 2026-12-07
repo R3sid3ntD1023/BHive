@@ -17,8 +17,8 @@ namespace BHive
 
 		void End() override;
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const;
-		virtual void Load(cereal::BinaryInputArchive &ar);
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		bool AutoPlay{false};
 

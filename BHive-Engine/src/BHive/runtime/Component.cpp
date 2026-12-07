@@ -17,11 +17,4 @@ namespace BHive
 		return FTransform();
 	}
 
-	void Component::Save(cereal::BinaryOutputArchive &ar) const
-	{
-	}
-
-	void Component::Load(cereal::BinaryInputArchive &ar)
-	{
-	}
 } // namespace BHive

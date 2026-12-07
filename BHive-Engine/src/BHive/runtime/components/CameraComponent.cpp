@@ -5,15 +5,12 @@
 namespace BHive
 {
 
-	void CameraComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void CameraComponent::Serialize(Ar &ar)
 	{
-		ar(Camera, IsPrimary);
-	}
-
-	void CameraComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ar(Camera, IsPrimary);
-		MarkDirty();
+		ar(MAKE_NVP(Camera), MAKE_NVP(IsPrimary));
+		if constexpr (Ar::is_loading::value)
+			MarkDirty();
 	}
 
 	void CameraComponent::SubmitCamera(SceneRenderer &sceneRenderer) const
@@ -27,3 +24,5 @@ namespace BHive
 		BEGIN_REFLECT(CameraComponent)(META_DATA(ClassMetaData_ComponentSpawnable, true)) REFLECT_CONSTRUCTOR() REFLECT_PROPERTY(Camera) REFLECT_PROPERTY(IsPrimary) COMPONENT_IMPL();
 	}
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::CameraComponent)

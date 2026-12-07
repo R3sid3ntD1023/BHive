@@ -4,16 +4,6 @@
 
 namespace BHive
 {
-	void BehaviorTreeAsset::Save(cereal::BinaryOutputArchive &ar) const
-	{
-		ar(BlackboardKeys, Root, Nodes);
-	}
-
-	void BehaviorTreeAsset::Load(cereal::BinaryInputArchive &ar)
-	{
-		ar(BlackboardKeys, Root, Nodes);
-	}
-
 	void BehaviorTreeComponent::Begin()
 	{
 		Component::Begin();
@@ -41,16 +31,10 @@ namespace BHive
 		}
 	}
 
-	void BehaviorTreeComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void BehaviorTreeComponent::Serialize(Ar &ar)
 	{
-		Component::Save(ar);
-		ar(TreeAsset);
-	}
-
-	void BehaviorTreeComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		Component::Load(ar);
-		ar(TreeAsset);
+		ar(MAKE_NVP(TreeAsset));
 	}
 
 	void BehaviorTreeComponent::Build(const BehaviorTreeAsset &asset)
@@ -118,9 +102,17 @@ namespace BHive
 		}
 	}
 
+	REFLECT(BehaviorTreeAsset)
+	{
+		BEGIN_REFLECT(BehaviorTreeAsset) REFLECT_CONSTRUCTOR();
+	}
+
 	REFLECT(BehaviorTreeComponent)
 	{
 		BEGIN_REFLECT(BehaviorTreeComponent) REFLECT_CONSTRUCTOR() REFLECT_PROPERTY(TreeAsset) COMPONENT_IMPL();
 	}
 
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::BehaviorTreeAsset)
+REGISTER_COMPONENT_SERIALIZER(BHive::BehaviorTreeComponent)

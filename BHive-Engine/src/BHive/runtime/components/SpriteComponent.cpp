@@ -6,14 +6,10 @@
 namespace BHive
 {
 
-	void SpriteComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void SpriteComponent::Serialize(Ar &ar)
 	{
-		ar(Color, Size, Tiling, Sprite);
-	}
-
-	void SpriteComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ar(Color, Size, Tiling, Sprite);
+		ar(MAKE_NVP(Color), MAKE_NVP(Size), MAKE_NVP(Tiling), MAKE_NVP(Sprite));
 	}
 
 	void SpriteComponent::OnRender(const FComponentRenderContext &context)
@@ -34,3 +30,5 @@ namespace BHive
 			REFLECT_PROPERTY(Tiling) REFLECT_PROPERTY(Sprite) COMPONENT_IMPL();
 	}
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::SpriteComponent)

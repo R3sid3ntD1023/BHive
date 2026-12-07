@@ -42,14 +42,10 @@ namespace BHive
 		context.EngineRenderer.Quad.DrawSprite(params, *sprite.Get(), GetWorldTransform(), context.EntityID);
 	}
 
-	void FlipBookComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void FlipBookComponent::Serialize(Ar &ar)
 	{
-		ar(AutoPlay, Color, Size, Tiling, FlipBookHandle);
-	}
-
-	void FlipBookComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ar(AutoPlay, Color, Size, Tiling, FlipBookHandle);
+		ar(MAKE_NVP(AutoPlay), MAKE_NVP(Color), MAKE_NVP(Size), MAKE_NVP(Tiling), MAKE_NVP(FlipBookHandle));
 	}
 
 	REFLECT(FlipBookComponent)
@@ -59,3 +55,5 @@ namespace BHive
 			REFLECT_PROPERTY(FlipBookHandle) COMPONENT_IMPL();
 	}
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::FlipBookComponent)

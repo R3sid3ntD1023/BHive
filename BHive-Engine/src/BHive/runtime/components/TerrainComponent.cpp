@@ -2,6 +2,7 @@
 #include "gfx/renderers/SceneRenderer.h"
 #include "runtime/GameObject.h"
 #include "gfx/material/TerrainMaterial.h"
+#include "runtime/World.h"
 #include <physx/PxPhysicsAPI.h>
 
 namespace BHive
@@ -9,17 +10,23 @@ namespace BHive
 
 	void TerrainComponent::Build()
 	{
-		if (!TerrainAsset)
+		if (!mTerrainAsset)
 			return;
 
-		mTerrain = Terrain(TerrainAsset.Get());
+		mTerrain = Terrain(mTerrainAsset.Get());
 		mTerrainMesh = CreateRef<StaticMesh>(mTerrain.BuildMesh());
 
-		auto size = TerrainAsset->Parameters.WorldHalfSize;
+		auto size = mTerrainAsset->Parameters.WorldHalfSize;
 		Offset = glm::vec3(-size, 0.0f, -size);
 
 		mDirtyFlags[0] = true;
 		MarkDirty();
+	}
+
+	void TerrainComponent::SetTerrainAsset(AssetHandle<TerrainAsset> asset)
+	{
+		mTerrainAsset = asset;
+		Build();
 	}
 
 	void TerrainComponent::SetMaterial(AssetHandle<Material> material)
@@ -31,11 +38,14 @@ namespace BHive
 
 	void TerrainComponent::Begin()
 	{
-		if (TerrainAsset)
+		if (mTerrainAsset)
 		{
-			const float size = TerrainAsset->Parameters.WorldHalfSize;
+			const float size = mTerrainAsset->Parameters.WorldHalfSize;
 			Offset = {-size, 0.0f, -size};
 		}
+
+		if (!mTerrainMesh)
+			Build();
 
 		ColliderComponent::Begin();
 		GetOwner()->GetWorld()->GetNavigationSystem().Register(this);
@@ -82,16 +92,11 @@ namespace BHive
 		}
 	}
 
-	void TerrainComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void TerrainComponent::Serialize(Ar &ar)
 	{
-		ColliderComponent::Save(ar);
-		ar(TerrainAsset, mTerrainMaterial);
-	}
-
-	void TerrainComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		ColliderComponent::Load(ar);
-		ar(TerrainAsset, mTerrainMaterial);
+		ColliderComponent::Serialize(ar);
+		ar(MAKE_NVP("Terrain", mTerrainAsset), MAKE_NVP("Material", mTerrainMaterial));
 	}
 
 	void TerrainComponent::Generate(NavigationGrid &grid) const
@@ -106,7 +111,7 @@ namespace BHive
 
 				cell.Height = mTerrain.Height(p.x, p.z);
 				cell.Slope = mTerrain.Slope(p.x, p.z);
-				cell.Walkable = mTerrain.IsWalkable(p.x, p.z);
+				cell.Walkable = mTerrain.IsSlopeWalkable(cell.Slope);
 
 				p.y = cell.Height;
 				cell.Position = p;
@@ -118,15 +123,15 @@ namespace BHive
 	{
 		using namespace physx;
 
-		if (!TerrainAsset)
+		if (!mTerrainAsset)
 			return nullptr;
 
-		auto numRows = TerrainAsset->HeightResolution.y;
-		auto numCols = TerrainAsset->HeightResolution.x;
+		auto numRows = mTerrainAsset->HeightResolution.y;
+		auto numCols = mTerrainAsset->HeightResolution.x;
 
-		auto size = TerrainAsset->Parameters.WorldHalfSize;
-		auto scale = TerrainAsset->Parameters.Scale;
-		const auto &heights = TerrainAsset->Heights;
+		auto size = mTerrainAsset->Parameters.WorldHalfSize;
+		auto scale = mTerrainAsset->Parameters.Scale;
+		const auto &heights = mTerrainAsset->Heights;
 		constexpr PxI32 maxHeightSample = 255;
 
 		std::vector<PxHeightFieldSample> samples(numRows * numCols);
@@ -162,7 +167,7 @@ namespace BHive
 	REFLECT(TerrainComponent)
 	{
 		BEGIN_REFLECT(TerrainComponent)(META_DATA(ClassMetaData_ComponentSpawnable, true)) REFLECT_CONSTRUCTOR() REFLECT_PROPERTY("Material", GetMaterial, SetMaterial)
-			REFLECT_PROPERTY(TerrainAsset) COMPONENT_IMPL();
+			REFLECT_PROPERTY(mTerrainAsset) COMPONENT_IMPL();
 	}
 
 	SkyComponent::SkyComponent()
@@ -181,3 +186,6 @@ namespace BHive
 	}
 
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::TerrainComponent)
+REGISTER_COMPONENT_SERIALIZER(BHive::SkyComponent)

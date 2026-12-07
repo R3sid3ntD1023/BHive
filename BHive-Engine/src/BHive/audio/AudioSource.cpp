@@ -147,23 +147,25 @@ namespace BHive
 		return seconds;
 	}
 
-	void AudioSource::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void AudioSource::Serialize(Ar &ar)
 	{
-		Asset::Save(ar);
-
-		ar(mSpecification, mPitch, mGain, mIsLooping, mLength, mBuffer);
-	}
-
-	void AudioSource::Load(cereal::BinaryInputArchive &ar)
-	{
-		Asset::Load(ar);
-
-		ar(mSpecification, mPitch, mGain, mIsLooping, mLength, mBuffer);
-
-		Initialize();
-		SetPitch(mPitch);
-		SetVolume(mGain);
-		SetLooping(mIsLooping);
+		Asset::SerializeBase(ar);
+		ar(
+			MAKE_NVP(mSpecification),
+			MAKE_NVP(mPitch),
+			MAKE_NVP(mGain),
+			MAKE_NVP(mIsLooping),
+			MAKE_NVP(mLength),
+			MAKE_NVP(mBuffer)
+		);
+		if constexpr (Ar::is_loading::value)
+		{
+			Initialize();
+			SetPitch(mPitch);
+			SetVolume(mGain);
+			SetLooping(mIsLooping);
+		}
 	}
 
 	REFLECT(AudioSource)
@@ -179,3 +181,5 @@ namespace BHive
 		rttr::type::register_wrapper_converter_for_base_classes<Ref<AudioSource>>();
 	}
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::AudioSource)

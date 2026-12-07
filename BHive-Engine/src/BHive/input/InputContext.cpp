@@ -85,16 +85,11 @@ namespace BHive
 		}
 	}
 
-	void InputContext::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void InputContext::Serialize(Ar &ar)
 	{
-		Asset::Save(ar);
-		ar(mKeys);
-	}
-
-	void InputContext::Load(cereal::BinaryInputArchive &ar)
-	{
-		Asset::Load(ar);
-		ar(mKeys);
+		Asset::SerializeBase(ar);
+		ar(MAKE_NVP(mKeys));
 	}
 
 	InputContext *InputContext::CreateInstance()
@@ -114,3 +109,5 @@ namespace BHive
 		rttr::type::register_wrapper_converter_for_base_classes<Ref<InputContext>>();
 	}
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::InputContext)

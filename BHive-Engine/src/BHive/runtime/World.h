@@ -6,6 +6,7 @@
 #include "NoiseEvent.h"
 #include "physics/HitResult.h"
 #include "systems/NavigationSystem.h"
+#include "runtime/GameObject.h"
 #include <entt/entt.hpp>
 
 namespace BHive
@@ -28,9 +29,50 @@ namespace BHive
 		World(const World &world);
 		~World();
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const override;
+		template <typename Ar>
+		void Serialize(Ar &ar)
+		{
+			Asset::SerializeBase(ar);
+			if constexpr (Ar::is_loading::value)
+			{
+				size_t num_objects = 0;
+				ar(MAKE_NVP(num_objects));
+				for (size_t i = 0; i < num_objects; i++)
+				{
+					rttr::type obj_type = InvalidType;
+					const auto typeName = std::string("ObjectType") + std::to_string(i);
+					ar(MAKE_NVP(typeName.c_str(), obj_type));
+					if (!obj_type)
+						continue;
 
-		virtual void Load(cereal::BinaryInputArchive &ar) override;
+					auto obj = obj_type.create({this}).get_value<Ref<GameObject>>();
+					if (!obj)
+						continue;
+
+					const auto objectName = std::string("Object") + std::to_string(i);
+					ar(MAKE_NVP(objectName.c_str(), *obj));
+					AddGameObject(obj);
+				}
+			}
+			else
+			{
+				size_t num_objects = mObjects.size();
+				ar(MAKE_NVP(num_objects));
+				size_t i = 0;
+				for (auto &[id, obj] : mObjects)
+				{
+					rttr::type obj_type = obj ? obj->get_type() : InvalidType;
+					const auto typeName = std::string("ObjectType") + std::to_string(i);
+					ar(MAKE_NVP(typeName.c_str(), obj_type));
+					if (obj)
+					{
+						const auto objectName = std::string("Object") + std::to_string(i);
+						ar(MAKE_NVP(objectName.c_str(), *obj));
+					}
+					i++;
+				}
+			}
+		}
 
 		void Begin();
 
@@ -58,7 +100,7 @@ namespace BHive
 		Ref<T> CreateGameObject(const std::string &name)
 			requires(std::is_base_of_v<GameObject, T>)
 		{
-			auto object = CreateRef<T>(name, mRegistry.create(), this);
+			auto object = CreateRef<T>(name, this);
 			AddGameObject(object);
 			return object;
 		}

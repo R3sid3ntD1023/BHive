@@ -8,8 +8,8 @@ namespace BHive
 	{
 		float Radius = .5f;
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const override;
-		virtual void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		void *GetGeometry() override;
 

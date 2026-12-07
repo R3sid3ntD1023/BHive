@@ -17,9 +17,7 @@ namespace BHive
 		TerrainComponent() = default;
 		TerrainComponent(const TerrainComponent &) = default;
 
-		AssetHandle<TerrainAsset> TerrainAsset;
-
-		void Build();
+		void SetTerrainAsset(AssetHandle<TerrainAsset> asset);
 
 		void SetMaterial(AssetHandle<Material> material);
 
@@ -31,9 +29,8 @@ namespace BHive
 
 		void OnRender(const FComponentRenderContext &context) override;
 
-		void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		void Generate(NavigationGrid &grid) const override;
 
@@ -46,9 +43,13 @@ namespace BHive
 		REFLECTABLEV(ColliderComponent)
 
 	private:
+		void Build();
+
+	private:
 		Terrain mTerrain{nullptr};
 		MaterialTable mTerrainMaterial{1};
 		Ref<StaticMesh> mTerrainMesh;
+		AssetHandle<TerrainAsset> mTerrainAsset;
 		ContextHandle mRenderContext{};
 
 		bool mDirtyFlags[2]{false, false};
@@ -63,6 +64,11 @@ namespace BHive
 		SkyComponent(const SkyComponent &) = default;
 
 		void OnRender(const FComponentRenderContext &context) override;
+
+		template <typename Ar>
+		void Serialize(Ar &)
+		{
+		}
 
 		Ref<SkyMaterial> GetMaterial() const { return mMaterial; }
 

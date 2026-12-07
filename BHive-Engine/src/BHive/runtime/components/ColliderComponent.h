@@ -51,9 +51,11 @@ namespace BHive
 
 		void End() override;
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		virtual void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar)
+		{
+			ar(MAKE_NVP(CollisionEnabled), MAKE_NVP(Offset), MAKE_NVP(Color), MAKE_NVP(IsTrigger), MAKE_NVP(CollisionChannel), MAKE_NVP(CollisionChannelMasks), MAKE_NVP(PhysicsMaterial));
+		}
 
 		void CreateCollsionShape(void *rb, const FTransform &transform);
 

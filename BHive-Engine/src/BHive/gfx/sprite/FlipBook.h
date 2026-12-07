@@ -61,8 +61,8 @@ namespace BHive
 
 		float GetTotalTime() const;
 
-		void Save(cereal::BinaryOutputArchive &ar) const;
-		void Load(cereal::BinaryInputArchive &ar);
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		REFLECTABLEV(Asset)
 

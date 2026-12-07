@@ -17,8 +17,8 @@ namespace BHive
 
 		void SubmitCamera(SceneRenderer &sceneRenderer) const;
 
-		virtual void Save(cereal::BinaryOutputArchive &ar) const override;
-		virtual void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		REFLECTABLE_CLASS(Component, ITickable)
 	};

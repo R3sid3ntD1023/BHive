@@ -53,16 +53,10 @@ namespace BHive
 		}
 	}
 
-	void NoiseEmitterComponent::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void NoiseEmitterComponent::Serialize(Ar &ar)
 	{
-		Component::Save(ar);
-		ar(Radius, RepeatInterval, WaveDuration, DebugDrawEnabled);
-	}
-
-	void NoiseEmitterComponent::Load(cereal::BinaryInputArchive &ar)
-	{
-		Component::Load(ar);
-		ar(Radius, RepeatInterval, WaveDuration, DebugDrawEnabled);
+		ar(MAKE_NVP(Radius), MAKE_NVP(RepeatInterval), MAKE_NVP(WaveDuration), MAKE_NVP(DebugDrawEnabled));
 	}
 
 	REFLECT(NoiseEmitterComponent)
@@ -72,3 +66,5 @@ namespace BHive
 				REFLECT_PROPERTY(DebugDrawEnabled) COMPONENT_IMPL();
 	}
 } // namespace BHive
+
+REGISTER_COMPONENT_SERIALIZER(BHive::NoiseEmitterComponent)

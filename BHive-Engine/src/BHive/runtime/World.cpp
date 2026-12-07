@@ -43,43 +43,6 @@ namespace BHive
 	{
 	}
 
-	void World::Save(cereal::BinaryOutputArchive &ar) const
-	{
-		Asset::Save(ar);
-		ar(cereal::make_size_tag(mObjects.size()));
-
-		for (auto &[id, obj] : mObjects)
-		{
-			ar(obj ? obj->get_type() : InvalidType);
-			if (obj)
-			{
-				obj->Save(ar);
-			}
-		}
-	}
-
-	void World::Load(cereal::BinaryInputArchive &ar)
-	{
-		Asset::Load(ar);
-
-		size_t num_objects = 0;
-		ar(cereal::make_size_tag(num_objects));
-
-		for (size_t i = 0; i < num_objects; i++)
-		{
-			rttr::type obj_type = InvalidType;
-
-			ar(obj_type);
-
-			if (!obj_type)
-				continue;
-
-			auto obj = obj_type.create({mRegistry.create(), this}).get_value<Ref<GameObject>>();
-			obj->Load(ar);
-			AddGameObject(obj);
-		}
-	}
-
 	void World::Begin()
 	{
 		SimulateBegin();
@@ -171,7 +134,6 @@ namespace BHive
 	Ref<World> World::Copy() const
 	{
 		auto new_world = CreateRef<World>(*this);
-		auto &dst_registry = new_world->mRegistry;
 
 		auto &objects = GetGameObjects();
 
@@ -179,7 +141,7 @@ namespace BHive
 		{
 			auto type = src_obj->get_type();
 
-			auto new_obj = type.create({dst_registry.create(), new_world.get()}).get_value<Ref<GameObject>>();
+			auto new_obj = type.create({new_world.get()}).get_value<Ref<GameObject>>();
 
 			if (!new_obj)
 				continue;
@@ -198,7 +160,7 @@ namespace BHive
 
 	Ref<GameObject> World::CreateGameObject(const rttr::type &type)
 	{
-		auto obj = type.create({mRegistry.create(), this}).get_value<Ref<GameObject>>();
+		auto obj = type.create({this}).get_value<Ref<GameObject>>();
 		AddGameObject(obj);
 		return obj;
 	}
@@ -220,7 +182,7 @@ namespace BHive
 		if (!object)
 			return nullptr;
 
-		auto obj = object->get_type().create({mRegistry.create(), this}).get_value<Ref<GameObject>>();
+		auto obj = object->get_type().create({this}).get_value<Ref<GameObject>>();
 
 		for (auto &component : object->GetComponents())
 		{
@@ -282,3 +244,5 @@ namespace BHive
 		rttr::type::register_wrapper_converter_for_base_classes<Ref<World>>();
 	}
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::World)

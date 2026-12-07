@@ -20,9 +20,15 @@ namespace BHive
 
 		virtual void CollectDesendents(std::vector<Ref<AnimGraphNodeBase>> &children) const {};
 
-		virtual void Serialize(cereal::BinaryOutputArchive &ar);
-
-		virtual void Serialize(cereal::BinaryInputArchive &ar);
+		template <typename Ar>
+		void Serialize(Ar &ar)
+		{
+			auto position = getPos();
+			glm::vec2 serializedPosition(position.x, position.y);
+			ar(MAKE_NVP(mID), MAKE_NVP(serializedPosition));
+			if constexpr (Ar::is_loading::value)
+				setPos({serializedPosition.x, serializedPosition.y});
+		}
 
 		virtual Ref<AnimationNodeBase> Clone() { return nullptr; }
 

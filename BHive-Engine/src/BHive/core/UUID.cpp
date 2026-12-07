@@ -26,6 +26,12 @@ namespace BHive
 	{
 	}
 
+	UUID::UUID(const std::string &idv4)
+		: UUID(NullID_t{})
+	{
+		FromString(idv4);
+	}
+
 	UUID::UUID(NullID_t null)
 		: mHigh(0),
 		  mLow(0)

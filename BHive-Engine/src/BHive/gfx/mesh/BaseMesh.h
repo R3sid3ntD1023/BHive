@@ -33,9 +33,8 @@ namespace BHive
 
 		size_t GetMaterialCount() const { return mData.MaterialCount; }
 
-		void Save(cereal::BinaryOutputArchive &ar) const override;
-
-		void Load(cereal::BinaryInputArchive &ar) override;
+		template <typename Ar>
+		void Serialize(Ar &ar);
 
 		iterator begin() { return mData.SubMeshes.begin(); }
 

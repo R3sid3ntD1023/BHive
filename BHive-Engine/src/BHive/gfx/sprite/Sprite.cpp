@@ -36,18 +36,13 @@ namespace BHive
 		Initialize();
 	}
 
-	void Sprite::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void Sprite::Serialize(Ar &ar)
 	{
-		Asset::Save(ar);
-		ar(mSource, mMin, mMax, mGenerator);
-	}
-
-	void Sprite::Load(cereal::BinaryInputArchive &ar)
-	{
-		Asset::Load(ar);
-		ar(mSource, mMin, mMax, mGenerator);
-
-		Initialize();
+		Asset::SerializeBase(ar);
+		ar(MAKE_NVP(mSource), MAKE_NVP(mMin), MAKE_NVP(mMax), MAKE_NVP(mGenerator));
+		if constexpr (Ar::is_loading::value)
+			Initialize();
 	}
 
 	void Sprite::SetFromGenerator(const FSpriteGenerator &generator)
@@ -94,3 +89,5 @@ namespace BHive
 		rttr::type::register_wrapper_converter_for_base_classes<Ref<Sprite>>();
 	}
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::Sprite)

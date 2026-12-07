@@ -43,18 +43,13 @@ namespace BHive
 		CreateSprites();
 	}
 
-	void SpriteSheet::Save(cereal::BinaryOutputArchive &ar) const
+	template <typename Ar>
+	void SpriteSheet::Serialize(Ar &ar)
 	{
-		Asset::Save(ar);
-		ar(mSource, mGrid, mSprites);
-	}
-
-	void SpriteSheet::Load(cereal::BinaryInputArchive &ar)
-	{
-		Asset::Load(ar);
-		ar(mSource, mGrid, mSprites);
-
-		CreateSprites();
+		Asset::SerializeBase(ar);
+		ar(MAKE_NVP(mSource), MAKE_NVP(mGrid), MAKE_NVP(mSprites));
+		if constexpr (Ar::is_loading::value)
+			CreateSprites();
 	}
 
 	REFLECT(SpriteSheet)
@@ -73,3 +68,5 @@ namespace BHive
 	}
 
 } // namespace BHive
+
+REGISTER_ASSET_SERIALIZER(BHive::SpriteSheet)
