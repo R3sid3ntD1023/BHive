@@ -19,6 +19,62 @@ namespace BHive
 
 	class BHIVE_API GameObject : public ITickable
 	{
+		Component *GetOrAddComponent(const rttr::type &type);
+
+		struct SerializedComponent
+		{
+			GameObject *Owner = nullptr;
+			rttr::type Type = InvalidType;
+			Component *Value = nullptr;
+
+			template <typename Ar>
+			void Serialize(Ar &ar)
+			{
+				ar(MAKE_NVP("Type", Type));
+
+				if constexpr (Ar::is_loading::value)
+				{
+					if (Owner)
+						Value = Owner->GetOrAddComponent(Type);
+				}
+
+				if (Value)
+					ar(MAKE_NVP("Data", *Value));
+			}
+		};
+
+		struct SerializedComponentList
+		{
+			GameObject *Owner = nullptr;
+			ComponentList &Components;
+
+			template <typename Ar>
+			void Serialize(Ar &ar)
+			{
+				size_t count = Ar::is_loading::value ? 0 : Components.size();
+				ar(cereal::make_size_tag(count));
+
+				if constexpr (Ar::is_loading::value)
+				{
+					for (size_t i = 0; i < count; ++i)
+					{
+						SerializedComponent component{Owner};
+						ar(component);
+						if (component.Value)
+							component.Value->MarkDirty();
+					}
+				}
+				else
+				{
+					for (auto *component : Components)
+					{
+						SerializedComponent data{Owner, component->get_type(), component};
+						ar(data);
+					}
+				}
+			}
+		};
+
 	public:
 		using TickableComponents = std::vector<ITickable *>;
 
@@ -96,41 +152,8 @@ namespace BHive
 		template <typename Ar>
 		void Serialize(Ar &ar)
 		{
-			if constexpr (Ar::is_loading::value)
-			{
-				size_t num_components = 0;
-				ar(MAKE_NVP(num_components));
-
-				for (size_t i = 0; i < num_components; i++)
-				{
-					rttr::type type = InvalidType;
-					const auto typeName = std::string("ComponentType") + std::to_string(i);
-					ar(MAKE_NVP(typeName.c_str(), type));
-
-					Component *component = GetOrAddComponent(type);
-					if (component)
-					{
-						const auto componentName = std::string("Component") + std::to_string(i);
-						ar(MAKE_NVP(componentName.c_str(), *component));
-						component->MarkDirty();
-					}
-				}
-			}
-			else
-			{
-				size_t num_components = mComponents.size();
-				ar(MAKE_NVP(num_components));
-				size_t i = 0;
-				for (auto component : mComponents)
-				{
-					rttr::type type = component->get_type();
-					const auto typeName = std::string("ComponentType") + std::to_string(i);
-					const auto componentName = std::string("Component") + std::to_string(i);
-					ar(MAKE_NVP(typeName.c_str(), type));
-					ar(MAKE_NVP(componentName.c_str(), *component));
-					i++;
-				}
-			}
+			SerializedComponentList components{this, mComponents};
+			ar(MAKE_NVP("Components", components));
 		}
 
 		void SetParent(GameObject *object);
@@ -179,8 +202,6 @@ namespace BHive
 
 	private:
 		void AddComponent(Component *component);
-
-		Component *GetOrAddComponent(const rttr::type &type);
 
 		entt::registry &GetRegistry();
 

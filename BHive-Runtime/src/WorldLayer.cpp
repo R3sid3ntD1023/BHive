@@ -221,6 +221,8 @@ namespace BHive
 				std::ofstream out(jsonOutput, std::ios::out);
 				cereal::JSONOutputArchive ar(out);
 				ar(*mCurrentWorld);
+
+				LOG_INFO("Saved World");
 			}
 
 			ImGui::Text("FPS: %.2f", FPSCounter::Get().GetFPS());
@@ -476,16 +478,19 @@ namespace BHive
 			t.GenerateShoreMap(shoreParameters);
 			auto shoreMap = t.GetShoreMap();
 
+			AssetSerializer::Export(shoreMap, Project::GetResourceDirectory() / "ShoreMap.asset");
+			auto shoreID = mAssetManager.RegisterExternalAsset(shoreMap, "ShoreMap");
+
 			auto oceanMat = CreateRef<OceanMaterial>();
 			oceanMat->SetFlags(EMaterialFlags::DoubleSided);
 			oceanMat->SetSurfaceType(Material::ESurfaceType::Transparent);
-			oceanMat->SetTextureAsset("ShoreMap", shoreMap);
-			oceanMat->SetParam("ShoreCenter", shoreParameters.Center);
-			oceanMat->SetParam("ShoreExtent", shoreParameters.Extent);
-			oceanMat->SetParam("WindDirection", glm::vec2(1, 0));
+			oceanMat->SetShoreMap(shoreID);
+			oceanMat->SetCenter(shoreParameters.Center);
+			oceanMat->SetShoreExtent(shoreParameters.Extent);
+			oceanMat->SetWindDirection(glm::vec2(1, 0));
 
-			auto oceanMatID = mAssetManager.RegisterExternalAsset(oceanMat, "OceanMaterial");
 			AssetSerializer::Export(oceanMat, Project::GetResourceDirectory() / "OceanMaterial.asset");
+			auto oceanMatID = mAssetManager.RegisterExternalAsset(oceanMat, "OceanMaterial");
 
 			auto ocean = mCurrentWorld->CreateGameObject("Ocean");
 			auto p = ocean->AddComponent<StaticMeshComponent>();

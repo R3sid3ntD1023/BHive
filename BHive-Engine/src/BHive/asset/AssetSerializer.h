@@ -18,17 +18,33 @@ namespace BHive
 
 	private:
 		template <typename From, typename To>
-		static void ConvertTo(const std::filesystem::path &inputPath, const std::filesystem::path &outputPath, Asset *asset)
+		static bool ConvertTo(std::ifstream &in, std::ofstream &out, Asset *asset)
 		{
+			if (!asset || in.fail() || out.fail())
 			{
-				std::ifstream in(inputPath, std::ios::in);
-				From ar(in);
-				asset->Serialize(ar);
+				return false;
 			}
 
-			std::ofstream out(outputPath, std::ios::out | std::ios::binary);
-			To ar(out);
-			asset->Serialize(ar);
+			try
+			{
+				{
+
+					From ar(in);
+					ar(*asset);
+				}
+
+				To ar(out);
+				ar(*asset);
+
+				LOG_INFO("Converted Successfully!");
+			}
+			catch (const std::exception &e)
+			{
+				LOG_ERROR("Exception : AssetSerializer::ConvertTo() - {}", e.what());
+				return false;
+			}
+
+			return true;
 		}
 	};
 } // namespace BHive

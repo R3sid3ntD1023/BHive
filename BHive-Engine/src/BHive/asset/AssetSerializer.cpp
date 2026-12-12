@@ -1,4 +1,5 @@
 #include "AssetSerializer.h"
+#include "core/FileSystem.h"
 
 namespace BHive
 {
@@ -75,32 +76,19 @@ namespace BHive
 
 	bool AssetSerializer::ConvertToBinary(const std::filesystem::path &inputPath, const std::filesystem::path &outputPath, Asset *asset)
 	{
-		try
-		{
-			ConvertTo<cereal::JSONInputArchive, cereal::BinaryOutputArchive>(inputPath, outputPath, asset);
-		}
-		catch (const std::exception &e)
-		{
-			LOG_ERROR("AssetSerializer::ConvertToBinary() Exception {} - {}", inputPath.filename().string(), e.what());
-			return false;
-		}
+		std::ifstream in(inputPath, std::ios::in);
+		std::ofstream out(outputPath, std::ios::out | std::ios::binary);
 
-		return true;
+		return ConvertTo<cereal::JSONInputArchive, cereal::BinaryOutputArchive>(in, out, asset);
 	}
 
 	bool AssetSerializer::ConvertToJSON(const std::filesystem::path &inputPath, const std::filesystem::path &outputPath, Asset *asset)
 	{
-		try
-		{
-			ConvertTo<cereal::BinaryInputArchive, cereal::JSONOutputArchive>(inputPath, outputPath, asset);
-		}
-		catch (const std::exception &e)
-		{
-			LOG_ERROR("AssetSerializer::ConvertToBinary() Exception {} - {}", inputPath.filename().string(), e.what());
-			return false;
-		}
 
-		return true;
+		std::ifstream in(inputPath, std::ios::in | std::ios::binary);
+		std::ofstream out(outputPath);
+
+		return ConvertTo<cereal::BinaryInputArchive, cereal::JSONOutputArchive>(in, out, asset);
 	}
 
 } // namespace BHive

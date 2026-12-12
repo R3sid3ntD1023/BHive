@@ -13,18 +13,7 @@ namespace BHive
 		  mSize(size),
 		  mBuffer(data)
 	{
-		auto api = RenderCommand::GetGraphicsAPI();
-		api->CreateTexture(mTextureID, ETextureType::TEXTURE_2D, {size.x, size.y, 1}, createInfo);
-
-		if (data)
-		{
-			SetData({
-				.Data = data.GetData(),
-				.Extent = {mSize.x, mSize.y, 1},
-				.BaseArrayLayer = 0,
-				.Layers = 1,
-			});
-		}
+		Initialize(size, createInfo, data);
 	}
 
 	Texture2D::~Texture2D()
@@ -42,6 +31,22 @@ namespace BHive
 		ImageCopyRegion region{.BaseArrayLayer = info.BaseArrayLayer, .LayerCount = info.Layers, .Offset = info.Offset, .Extents = extents};
 		ImageSubresourceRange range{info.BaseMipLevel, 1, info.BaseArrayLayer, info.Layers};
 		api->SetTextureData(mTextureID, info.Data, size, region, range);
+	}
+
+	void Texture2D::Initialize(const glm::uvec2 &size, const FTextureCreateInfo &createInfo, const ByteBuffer &data)
+	{
+		auto api = RenderCommand::GetGraphicsAPI();
+		api->CreateTexture(mTextureID, ETextureType::TEXTURE_2D, {size.x, size.y, 1}, createInfo);
+
+		if (data)
+		{
+			SetData({
+				.Data = data.GetData(),
+				.Extent = {mSize.x, mSize.y, 1},
+				.BaseArrayLayer = 0,
+				.Layers = 1,
+			});
+		}
 	}
 
 	Texture2DArray::Texture2DArray(const glm::uvec2 &size, const FTextureCreateInfo &specification)
@@ -181,8 +186,4 @@ namespace BHive
 
 } // namespace BHive
 
-REGISTER_ASSET_BASE_SERIALIZER(BHive::Texture2D)
-REGISTER_ASSET_BASE_SERIALIZER(BHive::Texture2DArray)
-REGISTER_ASSET_BASE_SERIALIZER(BHive::Texture3D)
-REGISTER_ASSET_BASE_SERIALIZER(BHive::TextureCube)
-REGISTER_ASSET_BASE_SERIALIZER(BHive::TextureCubeArray)
+REGISTER_ASSET_SERIALIZER(BHive::Texture2D)

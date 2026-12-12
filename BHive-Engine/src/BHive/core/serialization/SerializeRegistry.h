@@ -34,7 +34,7 @@ namespace BHive
 		template <typename T, typename Archive>
 		static void Invoke(T &object, Archive &archive)
 		{
-			archive(object);
+			object.Serialize(archive);
 		}
 	};
 
@@ -53,9 +53,9 @@ namespace BHive
 	public:
 		SerializeRegistration()
 		{
-			SerializeRegistry::Register(typeid(T), typeid(Archive), [](void *object, void *archive) {
-				Function::template Invoke<T, Archive>(*static_cast<T *>(object), *static_cast<Archive *>(archive));
-			});
+			SerializeRegistry::Register(
+				typeid(T), typeid(Archive), [](void *object, void *archive) { Function::template Invoke<T, Archive>(*static_cast<T *>(object), *static_cast<Archive *>(archive)); }
+			);
 		}
 
 		~SerializeRegistration() { SerializeRegistry::Unregister(typeid(T), typeid(Archive)); }
@@ -68,9 +68,9 @@ namespace BHive
 #define BHIVE_SERIALIZER_NAME_IMPL(Name, Id) Name##Id
 #define BHIVE_SERIALIZER_NAME(Name, Id) BHIVE_SERIALIZER_NAME_IMPL(Name, Id)
 
-#define BHIVE_REGISTER_SERIALIZER_IMPL(Type, Function, Id)                                                                                  \
-	namespace                                                                                                                               \
-	{                                                                                                                                       \
+#define BHIVE_REGISTER_SERIALIZER_IMPL(Type, Function, Id)                                                                                      \
+	namespace                                                                                                                                   \
+	{                                                                                                                                           \
 		::BHive::SerializeRegistration<Type, cereal::BinaryOutputArchive, ::BHive::Function> BHIVE_SERIALIZER_NAME(BinaryOutputSerializer, Id); \
 		::BHive::SerializeRegistration<Type, cereal::BinaryInputArchive, ::BHive::Function> BHIVE_SERIALIZER_NAME(BinaryInputSerializer, Id);   \
 		::BHive::SerializeRegistration<Type, cereal::JSONOutputArchive, ::BHive::Function> BHIVE_SERIALIZER_NAME(JSONOutputSerializer, Id);     \

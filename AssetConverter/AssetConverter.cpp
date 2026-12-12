@@ -18,6 +18,7 @@ enum Errors
 };
 
 void Draw(Window &);
+void AddFile(const std::filesystem::path &fileName);
 
 struct FFileData
 {
@@ -50,35 +51,7 @@ int main(int argc, char *argv[])
 		{
 			for (int i = 0; i < c; i++)
 			{
-				FFileData info{};
-				std::filesystem::path path = paths[i];
-
-				info.SourceDirectory = path.parent_path();
-				info.Name = path.stem().string();
-				info.JSON = path.extension() == ".json";
-				info.Path = path;
-
-				std::filesystem::path meta = info.SourceDirectory / (info.Name + ".meta");
-				std::ifstream in(meta);
-				if (in.fail())
-				{
-					LOG_ERROR("meta data not found at path {}", meta);
-				}
-				else
-				{
-					try
-					{
-						cereal::JSONInputArchive ar(in);
-						ar(info.MetaData);
-						LOG_INFO("loaded file  metadata");
-					}
-					catch (const std::exception &e)
-					{
-						LOG_ERROR(e.what());
-					}
-				}
-
-				sInputs.emplace_back(info);
+				AddFile(paths[i]);
 			}
 		}
 	);
@@ -120,6 +93,7 @@ int main(int argc, char *argv[])
 void Draw(Window &window)
 {
 	static ImGuiWindowFlags window_flags;
+	static std::unordered_set<int> selection;
 
 	const ImGuiViewport *viewport = ImGui::GetMainViewport();
 	ImGui::SetNextWindowPos(viewport->WorkPos);
@@ -137,7 +111,15 @@ void Draw(Window &window)
 		if (ImGui::BeginMainMenuBar())
 		{
 
-			if (ImGui::MenuItem("Load Project Dll..."))
+			if (ImGui::MenuItem("Open"))
+			{
+				if (auto file = Platform::OpenFile(window, "(json)\0*.json\0(asset)\0*.asset"))
+				{
+					AddFile(file);
+				}
+			}
+
+			if (ImGui::MenuItem("Open DLL"))
 			{
 				if (auto info = Platform::OpenFile(window, "(dll)\0*.dll\0"))
 				{
@@ -165,9 +147,36 @@ void Draw(Window &window)
 
 			if (ImGui::BeginChild("Loaded Files"))
 			{
+
+				int i = 0;
 				for (auto &s : sInputs)
 				{
-					ImGui::Text(s.Path.string().c_str());
+					ImGui::PushID(i);
+
+					bool state = selection.contains(i);
+					bool selected = ImGui::Selectable(s.Path.filename().string().c_str(), state);
+					bool hovered = ImGui::IsItemHovered();
+
+					if (selected)
+					{
+						if (!state)
+						{
+							selection.emplace(i);
+						}
+						else
+						{
+							selection.erase(i);
+						}
+					}
+
+					if (hovered)
+					{
+						ImGui::SetTooltip(s.Path.string().c_str());
+					}
+
+					ImGui::PopID();
+
+					i++;
 				}
 			}
 			ImGui::EndChild();
@@ -238,4 +247,44 @@ void Draw(Window &window)
 
 	ImGui::End();
 	ImGui::PopStyleVar(3);
+
+	if (ImGui::IsKeyPressed(ImGuiKey_Delete))
+	{
+		for (auto &i : selection)
+			sInputs.erase(sInputs.begin() + i);
+
+		selection.clear();
+	}
+}
+
+void AddFile(const std::filesystem::path &fileName)
+{
+	FFileData info{};
+
+	info.SourceDirectory = fileName.parent_path();
+	info.Name = fileName.stem().string();
+	info.JSON = fileName.extension() == ".json";
+	info.Path = fileName;
+
+	std::filesystem::path meta = info.SourceDirectory / (info.Name + ".meta");
+	std::ifstream in(meta);
+	if (in.fail())
+	{
+		LOG_ERROR("meta data not found at path {}", meta);
+	}
+	else
+	{
+		try
+		{
+			cereal::JSONInputArchive ar(in);
+			ar(info.MetaData);
+			LOG_INFO("loaded file  metadata");
+		}
+		catch (const std::exception &e)
+		{
+			LOG_ERROR(e.what());
+		}
+	}
+
+	sInputs.emplace_back(info);
 }

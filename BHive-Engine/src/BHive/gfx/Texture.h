@@ -42,8 +42,6 @@ namespace BHive
 		virtual void DebugPrintState() {};
 
 		virtual uint32_t GetTextureID() const = 0;
-
-		REFLECTABLEV(Asset)
 	};
 
 	class BHIVE_API Texture2D : public Texture
@@ -65,7 +63,21 @@ namespace BHive
 
 		uint32_t GetTextureID() const override { return mTextureID; }
 
-		REFLECTABLEV(Texture)
+		template <typename Ar>
+		void Serialize(Ar &ar)
+		{
+			Asset::SerializeBase(ar);
+			ar(MAKE_NVP("Size", mSize), MAKE_NVP("Info", mCreateInfo), MAKE_NVP("Data", mBuffer));
+			if (Ar::is_loading::value)
+			{
+				Initialize(mSize, mCreateInfo, mBuffer);
+			}
+		}
+
+		REFLECTABLEV(Asset)
+
+	private:
+		void Initialize(const glm::uvec2 &size, const FTextureCreateInfo &createInfo, const ByteBuffer &data);
 
 	private:
 		int32_t mLayerIndex = -1; // used by texture2d array

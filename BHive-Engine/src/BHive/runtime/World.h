@@ -24,6 +24,65 @@ namespace BHive
 
 	class BHIVE_API World : public Asset
 	{
+		struct SerializedData
+		{
+			World *WorldInstance = nullptr;
+			rttr::type Type = InvalidType;
+			Ref<GameObject> Obj;
+
+			template <typename Ar>
+			void Serialize(Ar &ar)
+			{
+				ar(MAKE_NVP("Type", Type));
+
+				if (Ar::is_loading::value)
+				{
+					if (Type && WorldInstance)
+						Obj = Type.create({WorldInstance}).convert<Ref<GameObject>>();
+				}
+
+				if (!Obj)
+					return;
+
+				Obj->Serialize(ar);
+			}
+		};
+
+		struct SerializedObjectList
+		{
+			World *WorldInstance = nullptr;
+			ObjectList &Objects;
+			std::vector<Ref<GameObject>> LoadedObjects;
+
+			template <typename Ar>
+			void Serialize(Ar &ar)
+			{
+				size_t count = Ar::is_loading::value ? 0 : Objects.size();
+				ar(cereal::make_size_tag(count));
+
+				if constexpr (Ar::is_loading::value)
+				{
+					for (size_t i = 0; i < count; ++i)
+					{
+						SerializedData data{WorldInstance};
+						ar(data);
+						if (data.Obj)
+							LoadedObjects.push_back(data.Obj);
+					}
+				}
+				else
+				{
+					for (auto &[id, object] : Objects)
+					{
+						SerializedData data{WorldInstance};
+						data.Type = object->get_type();
+						data.Obj = object;
+						ar(data);
+					}
+				}
+			}
+		};
+
 	public:
 		World();
 		World(const World &world);
@@ -33,44 +92,14 @@ namespace BHive
 		void Serialize(Ar &ar)
 		{
 			Asset::SerializeBase(ar);
+
+			SerializedObjectList objects{this, mObjects};
+			ar(MAKE_NVP("Objects", objects));
+
 			if constexpr (Ar::is_loading::value)
 			{
-				size_t num_objects = 0;
-				ar(MAKE_NVP(num_objects));
-				for (size_t i = 0; i < num_objects; i++)
-				{
-					rttr::type obj_type = InvalidType;
-					const auto typeName = std::string("ObjectType") + std::to_string(i);
-					ar(MAKE_NVP(typeName.c_str(), obj_type));
-					if (!obj_type)
-						continue;
-
-					auto obj = obj_type.create({this}).get_value<Ref<GameObject>>();
-					if (!obj)
-						continue;
-
-					const auto objectName = std::string("Object") + std::to_string(i);
-					ar(MAKE_NVP(objectName.c_str(), *obj));
-					AddGameObject(obj);
-				}
-			}
-			else
-			{
-				size_t num_objects = mObjects.size();
-				ar(MAKE_NVP(num_objects));
-				size_t i = 0;
-				for (auto &[id, obj] : mObjects)
-				{
-					rttr::type obj_type = obj ? obj->get_type() : InvalidType;
-					const auto typeName = std::string("ObjectType") + std::to_string(i);
-					ar(MAKE_NVP(typeName.c_str(), obj_type));
-					if (obj)
-					{
-						const auto objectName = std::string("Object") + std::to_string(i);
-						ar(MAKE_NVP(objectName.c_str(), *obj));
-					}
-					i++;
-				}
+				for (const auto &object : objects.LoadedObjects)
+					AddGameObject(object);
 			}
 		}
 

@@ -18,7 +18,7 @@ namespace BHive
 
 	void StaticMeshComponent::SetMaterial(uint32_t index, AssetHandle<Material> material)
 	{
-		mOverrideMaterials.Set(index, material.Get());
+		mOverrideMaterials.Set(index, material);
 		mHasSubmittedMaterials = false;
 		MarkDirty();
 	}
@@ -59,6 +59,12 @@ namespace BHive
 			mHasSubmittedMesh = true;
 			mHasSubmittedMaterials = true;
 		}
+	}
+
+	template <typename Ar>
+	void StaticMeshComponent::Serialize(Ar &ar)
+	{
+		ar(MAKE_NVP("OverrideMaterials", mOverrideMaterials), MAKE_NVP("Mesh", mStaticMeshAsset));
 	}
 
 	REFLECT(StaticMeshComponent)

@@ -16,10 +16,7 @@ namespace BHive
 		StaticMeshComponent(const StaticMeshComponent &other) = default;
 
 		template <typename Ar>
-		void Serialize(Ar &ar)
-		{
-			ar(MAKE_NVP(mOverrideMaterials), MAKE_NVP(mStaticMeshAsset));
-		}
+		void Serialize(Ar &ar);
 
 		void OnRender(const FComponentRenderContext &context) override;
 
