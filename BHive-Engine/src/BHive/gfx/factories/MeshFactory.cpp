@@ -5,17 +5,17 @@
 
 namespace BHive
 {
-	Ref<StaticMesh> MeshFactory::CreateStatic(const FMeshData &meshData)
+	Ref<StaticMesh> CreateStatic(const FMeshData &meshData)
 	{
 		return CreateRef<StaticMesh>(meshData);
 	}
 
-	Ref<SkeletalMesh> MeshFactory::CreateSkeletal(const FMeshData &meshData, SkeletonPtr skeleton)
+	Ref<SkeletalMesh> CreateSkeletal(const FMeshData &meshData, SkeletonPtr skeleton)
 	{
 		return CreateRef<SkeletalMesh>(meshData, skeleton.As<Skeleton>());
 	}
 
-	Ref<StaticMesh> MeshFactory::CreateCube(float size)
+	Ref<StaticMesh> CreateCube(float size)
 	{
 		const float s = size * .5f;
 		std::vector<FVertex> vertices = {
@@ -77,7 +77,7 @@ namespace BHive
 		return CreateStatic(data);
 	}
 
-	Ref<StaticMesh> MeshFactory::CreateSphere(float radius, uint32_t sectors, uint32_t stacks)
+	Ref<StaticMesh> CreateSphere(float radius, uint32_t sectors, uint32_t stacks)
 	{
 		std::vector<FVertex> vertices;
 		std::vector<uint32_t> indices;
@@ -147,7 +147,7 @@ namespace BHive
 		return CreateStatic(data);
 	}
 
-	Ref<StaticMesh> MeshFactory::CreatePlane(float x, float y, uint32_t res)
+	Ref<StaticMesh> CreatePlane(float x, float y, uint32_t res)
 	{
 		float w = x * .5f;
 		float h = y * .5f;
@@ -165,11 +165,13 @@ namespace BHive
 			for (uint32_t column = 0; column <= divisions; column++)
 			{
 				const float u = static_cast<float>(column) / divisions;
-				vertices.push_back(FVertex{
-					.Position = {-w + x * u, 0, h - y * v},
-					.TexCoord = {u, 1.f - v},
-					.Normal = normal,
-				});
+				vertices.push_back(
+					FVertex{
+						.Position = {-w + x * u, 0, h - y * v},
+						.TexCoord = {u, 1.f - v},
+						.Normal = normal,
+					}
+				);
 			}
 		}
 
@@ -189,7 +191,9 @@ namespace BHive
 		FMeshData data;
 		data.Indices = indices;
 		data.Vertices = vertices;
-		data.SubMeshes.push_back(FSubMesh{.StartVertex = 0, .StartIndex = 0, .IndexCount = static_cast<uint32_t>(indices.size()), .MaterialIndex = 0, .Bounds = {{-w, 0, -h}, {w, 0, h}}});
+		data.SubMeshes.push_back(
+			FSubMesh{.StartVertex = 0, .StartIndex = 0, .IndexCount = static_cast<uint32_t>(indices.size()), .MaterialIndex = 0, .Bounds = {{-w, 0, -h}, {w, 0, h}}}
+		);
 		data.MaterialCount = 1;
 
 		return CreateStatic(data);

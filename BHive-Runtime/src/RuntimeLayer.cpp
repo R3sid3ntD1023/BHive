@@ -48,8 +48,8 @@ namespace BHive
 		auto result = resolver.Resolve(decoded);
 		mMesh = result.Mesh;
 
-		mSphere = MeshFactory::CreateSphere(1.0f);
-		mPlane = MeshFactory::CreatePlane(10.f, 10.f);
+		mSphere = CreateSphere(1.0f);
+		mPlane = CreatePlane(10.f, 10.f);
 		mFont = FontFactory::Create(ENGINE_PATH "/data/fonts/Roboto/Roboto-Thin.ttf", 10.f);
 
 		// create materials

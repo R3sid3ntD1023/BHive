@@ -14,6 +14,7 @@ namespace BHive
 
 	struct BHIVE_API TerrainComponent : public ColliderComponent, public INavTerrainSource
 	{
+
 		TerrainComponent() = default;
 		TerrainComponent(const TerrainComponent &) = default;
 
@@ -63,12 +64,16 @@ namespace BHive
 		SkyComponent();
 		SkyComponent(const SkyComponent &) = default;
 
+		bool Procudural = false;
+		glm::vec3 SunDirection{1, -.5, 0};
+		float Overcast = .2;
+		float Dark = 0;
+		float Flash = 0;
+
 		void OnRender(const FComponentRenderContext &context) override;
 
 		template <typename Ar>
-		void Serialize(Ar &)
-		{
-		}
+		void Serialize(Ar &ar);
 
 		Ref<SkyMaterial> GetMaterial() const { return mMaterial; }
 

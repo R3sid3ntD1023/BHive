@@ -12,8 +12,6 @@ namespace DinoIsland
 	{
 		std::string Kind = "Dinosaur";
 		std::string State = "Idle";
-		float Health = 100.0f;
-		float MaxHealth = 100.0f;
 		float Speed = 10.0f;
 		float Damage = 10.0f;
 		float AttackRange = 5.0f;
@@ -59,7 +57,7 @@ namespace DinoIsland
 		template <typename Ar>
 		void Serialize(Ar &ar)
 		{
-			ar(MAKE_NVP(Kind), MAKE_NVP(State), MAKE_NVP(Health), MAKE_NVP(MaxHealth), MAKE_NVP(Speed), MAKE_NVP(Damage), MAKE_NVP(AttackRange), MAKE_NVP(CollisionRadius),
+			ar(MAKE_NVP(Kind), MAKE_NVP(State), MAKE_NVP(Speed), MAKE_NVP(Damage), MAKE_NVP(AttackRange), MAKE_NVP(CollisionRadius),
 			   MAKE_NVP(Hunger), MAKE_NVP(HungerRate), MAKE_NVP(ForageHunger), MAKE_NVP(RestHealthFraction), MAKE_NVP(HealedHealthFraction), MAKE_NVP(FoodFullness),
 			   MAKE_NVP(AttackCooldown), MAKE_NVP(HurtTimer), MAKE_NVP(FleeTimer), MAKE_NVP(HuntTimer), MAKE_NVP(HuntRepickTimer), MAKE_NVP(AlertTimer),
 			   MAKE_NVP(SleepTimer), MAKE_NVP(AwakeTimer), MAKE_NVP(AwakeLimit), MAKE_NVP(Alerted), MAKE_NVP(Fleeing), MAKE_NVP(Sleeping), MAKE_NVP(Resting),

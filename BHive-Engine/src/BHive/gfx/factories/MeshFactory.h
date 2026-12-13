@@ -12,18 +12,15 @@ namespace BHive
 	class StaticMesh;
 	class SkeletalMesh;
 
-	struct BHIVE_API MeshFactory
-	{
-		static Ref<StaticMesh> CreateStatic(const FMeshData &meshData);
+	inline BHIVE_API Ref<StaticMesh> CreateStatic(const FMeshData &meshData);
 
-		static Ref<SkeletalMesh> CreateSkeletal(const FMeshData &meshData, SkeletonPtr skeleton);
+	inline BHIVE_API Ref<SkeletalMesh> CreateSkeletal(const FMeshData &meshData, SkeletonPtr skeleton);
 
-		static Ref<StaticMesh> CreateCube(float size = 1.0f);
+	inline BHIVE_API Ref<StaticMesh> CreateCube(float size = 1.0f);
 
-		static Ref<StaticMesh> CreateSphere(float radius, uint32_t sectors = 32u, uint32_t stacks = 32u);
+	inline BHIVE_API Ref<StaticMesh> CreateSphere(float radius, uint32_t sectors = 32u, uint32_t stacks = 32u);
 
-		static Ref<StaticMesh> CreatePlane(float x = 1.0f, float y = 1.0f, uint32_t res = 1);
-	};
+	inline BHIVE_API Ref<StaticMesh> CreatePlane(float x = 1.0f, float y = 1.0f, uint32_t res = 1);
 
 	struct BHIVE_API SkeletonFactory : public IResourceFactory<Skeleton>
 	{

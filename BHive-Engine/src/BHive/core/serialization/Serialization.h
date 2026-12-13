@@ -2,6 +2,8 @@
 
 #include "core/serialization/macros.h"
 
+#include <cereal/archives/binary.hpp>
+#include <cereal/archives/json.hpp>
 #include <cereal/types/base_class.hpp>
 #include <cereal/types/map.hpp>
 #include <cereal/types/optional.hpp>
@@ -12,14 +14,11 @@
 #include <cereal/types/utility.hpp>
 #include <cereal/types/vector.hpp>
 
-#include "types/binarydata.hpp"
 #include "types/buffer.hpp"
 #include "types/filesystem.hpp"
 #include "types/glm.hpp"
 #include "types/rttr.hpp"
 
-#include <cereal/archives/binary.hpp>
-#include <cereal/archives/json.hpp>
 #include <cereal/cereal.hpp>
 
 #include "core/serialization/SerializeRegistry.h"

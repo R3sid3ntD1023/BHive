@@ -5,27 +5,43 @@
 
 namespace BHive
 {
-	template <typename A, typename T>
-	inline void CEREAL_SAVE_FUNCTION_NAME(A &ar, const MemoryBlock<T> &buffer)
+	template <typename T>
+	void CEREAL_SAVE_FUNCTION_NAME(cereal::JSONOutputArchive &ar, const MemoryBlock<T> &buffer)
 	{
 		auto size = buffer.GetSize();
-		ar(size);
-		if (size)
+		ar(cereal::make_nvp("Size", size));
+		ar.saveBinaryValue(buffer.GetData(), size * sizeof(T), "Data");
+	}
+
+	template <typename T>
+	void CEREAL_LOAD_FUNCTION_NAME(cereal::JSONInputArchive &ar, MemoryBlock<T> &buffer)
+	{
+		size_t size = 0;
+		ar(cereal::make_nvp("Size", size));
+		if (size > 0)
 		{
-			ar(cereal::binary_data(buffer.GetData(), buffer.GetSize()));
+			buffer.Allocate(size);
+			ar.loadBinaryValue(buffer.GetData(), size * sizeof(T), "Data");
 		}
 	}
 
-	template <typename A, typename T>
-	inline void CEREAL_LOAD_FUNCTION_NAME(A &ar, MemoryBlock<T> &buffer)
+	template <typename T>
+	void CEREAL_SAVE_FUNCTION_NAME(cereal::BinaryOutputArchive &ar, const MemoryBlock<T> &buffer)
+	{
+		auto size = buffer.GetSize();
+		ar(cereal::make_size_tag(size));
+		ar(cereal::binary_data(buffer.GetData(), size * sizeof(T)));
+	}
+
+	template <typename T>
+	void CEREAL_LOAD_FUNCTION_NAME(cereal::BinaryInputArchive &ar, MemoryBlock<T> &buffer)
 	{
 		size_t size = 0;
-		ar(size);
-
-		if (size)
+		ar(cereal::make_size_tag(size));
+		if (size > 0)
 		{
 			buffer.Allocate(size);
-			ar(cereal::binary_data(buffer.GetData(), size));
+			ar(cereal::binary_data(buffer.GetData(), size * sizeof(T)));
 		}
 	}
 

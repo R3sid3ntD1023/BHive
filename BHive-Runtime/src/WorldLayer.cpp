@@ -109,9 +109,9 @@ namespace BHive
 		auto env = CreateRef<Texture2D>(decompressedEnv.Size, decompressedEnv.CreateInfo, decompressedEnv.Data);
 		mRenderer->SetEnvironmentTexture(env);
 
-		auto mesh = MeshFactory::CreateSphere(1.f);
+		auto mesh = CreateSphere(1.f);
 		auto material = CreateRef<StandardMaterial>();
-		auto plane = MeshFactory::CreatePlane(2000, 2000, 200);
+		auto plane = CreatePlane(2000, 2000, 200);
 
 		mAssetManager.RegisterAsset(material, "StandardMaterial", sMaterialID);
 		mAssetManager.RegisterAsset(mesh, "Sphere", sMeshID);

@@ -39,15 +39,30 @@ namespace BHive
 		bool operator==(const FTransform &rhs) const;
 
 		template <typename A>
-		inline void Save(A &ar) const
+		std::string SaveMinimal(A &ar) const
 		{
-			ar(MAKE_NVP(Translation), MAKE_NVP(Rotation), MAKE_NVP(Scale));
+			std::stringstream ss;
+			ss << "[";
+			ss << "{" << Translation.x << "," << Translation.y << "," << Translation.z << "}";
+			ss << "{" << Rotation.x << "," << Rotation.y << "," << Rotation.z << "}";
+			ss << "{" << Scale.x << "," << Scale.y << "," << Scale.z << "}";
+			ss << "]";
+			return ss.str();
 		}
 
 		template <typename A>
-		inline void Load(A &ar)
+		void LoadMinimal(const A &ar, const std::string &str)
 		{
-			ar(MAKE_NVP(Translation), MAKE_NVP(Rotation), MAKE_NVP(Scale));
+			for (auto c : str)
+			{
+				if (c == '[' || c == ']' || c == '{' || c == '}')
+					c = ' ';
+			}
+
+			std::stringstream ss(str);
+			ss >> Translation.x >> Translation.y >> Translation.z;
+			ss >> Rotation.x >> Rotation.y >> Rotation.z;
+			ss >> Scale.x >> Scale.y >> Scale.z;
 		}
 
 		static FTransform FromForwardVector(const glm::vec3 &direction);

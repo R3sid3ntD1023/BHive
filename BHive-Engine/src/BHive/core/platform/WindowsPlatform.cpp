@@ -92,11 +92,11 @@ namespace BHive
 		return {""};
 	}
 
-	Platform::FileInfo Platform::GetDirectory()
+	Platform::FileInfo Platform::GetDirectory(Window &window)
 	{
 		FileInfo folder{};
 
-		auto hwnd = glfwGetWin32Window((GLFWwindow *)Application::Get().GetWindow().GetNative());
+		auto hwnd = glfwGetWin32Window((GLFWwindow *)window.GetNative());
 
 		HRESULT hr = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
 
@@ -143,6 +143,11 @@ namespace BHive
 		CoUninitialize();
 
 		return folder;
+	}
+
+	Platform::FileInfo Platform::GetDirectory()
+	{
+		return GetDirectory(Application::Get().GetWindow());
 	}
 
 	bool Platform::MoveToRecycleBin(const std::filesystem::path &path)

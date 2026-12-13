@@ -5,6 +5,7 @@
 #include "runtime/World.h"
 #include "runtime/components/AIPerceptionComponent.h"
 #include "runtime/components/PhysicsComponent.h"
+#include "components/HealthComponent.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -52,8 +53,11 @@ namespace DinoIsland
 				if (!object || object.get() == self)
 					continue;
 				auto *candidate = GetAgent(object.get());
-				if (!candidate || candidate->Health <= 0.0f
-					|| std::find(kinds.begin(), kinds.end(), candidate->Kind) == kinds.end())
+				auto *health = object->GetComponent<HealthComponent>();
+				if (!health)
+					continue;
+
+				if (!candidate || !health->IsAlive() || std::find(kinds.begin(), kinds.end(), candidate->Kind) == kinds.end())
 					continue;
 
 				const float distance = FlatDistance(origin, Position(object.get()));
@@ -78,11 +82,13 @@ namespace DinoIsland
 				if (!object || object.get() == self)
 					continue;
 				auto *candidate = GetAgent(object.get());
-				if (!candidate || candidate->Health <= 0.0f
-					|| std::find(kinds.begin(), kinds.end(), candidate->Kind) == kinds.end()
-					|| (packOnly && !candidate->PackRoaming))
+				auto *health = object->GetComponent<HealthComponent>();
+				if (!health)
 					continue;
-				const float fraction = candidate->MaxHealth > 0.0f ? candidate->Health / candidate->MaxHealth : 0.0f;
+
+				if (!candidate || !health->IsAlive() || std::find(kinds.begin(), kinds.end(), candidate->Kind) == kinds.end() || (packOnly && !candidate->PackRoaming))
+					continue;
+				const float fraction = health->GetRatio();
 				if (fraction >= minimumHealth && FlatDistance(origin, Position(object.get())) < range)
 					++count;
 			}
@@ -136,7 +142,9 @@ namespace DinoIsland
 		bool AttackTarget(DinoComponent &attacker, BHive::GameObject *target, float cooldown)
 		{
 			auto *victim = GetAgent(target);
-			if (!victim || victim->Health <= 0.0f)
+			auto *health = target->GetComponent<HealthComponent>();
+
+			if (!victim || !health || !health->IsAlive())
 				return false;
 
 			attacker.State = "Attacking";
@@ -185,11 +193,13 @@ namespace DinoIsland
 		AlertTimer = std::max(0.0f, AlertTimer - dt);
 		SleepTimer = std::max(0.0f, SleepTimer - dt);
 
+		auto health = GetOwner()->GetComponent<HealthComponent>();
+
 		if (Kind == "Herbivore")
 			Hunger = std::min(1.0f, Hunger + HungerRate * dt);
 
-		if (Sleeping && MaxHealth > 0.0f)
-			Health = std::min(MaxHealth, Health + MaxHealth * 0.04f * dt);
+		if (Sleeping)
+			health->Heal(0.04f * dt);
 
 		bool hasPerception = false;
 		bool receivedStimulus = false;
@@ -238,7 +248,7 @@ namespace DinoIsland
 
 		if (Kind == "Carnivore")
 		{
-			const float fraction = MaxHealth > 0.0f ? Health / MaxHealth : 0.0f;
+			const float fraction = health->GetRatio();
 			const int herd = CountNear(GetOwner(), {"Herbivore"}, 16.0f) + CountNear(GetOwner(), {"Dinosaur"}, 16.0f);
 			if (HurtTimer > 0.0f && (fraction < 0.35f || (fraction < 0.7f && herd >= 2)))
 				FleeTimer = 5.0f;
@@ -251,7 +261,7 @@ namespace DinoIsland
 		}
 		else if (Kind == "Dinosaur")
 		{
-			const float fraction = MaxHealth > 0.0f ? Health / MaxHealth : 0.0f;
+			const float fraction = health->GetRatio();
 			auto *rex = FindNearest(GetOwner(), {"Carnivore"}, 30.0f);
 			const int packSize = CountNear(GetOwner(), {"Dinosaur"}, 30.0f, true, 0.35f) + (PackRoaming ? 1 : 0);
 			const bool packAttack = rex && fraction >= 0.35f && packSize >= 3;
@@ -281,7 +291,7 @@ namespace DinoIsland
 			Fleeing = FleeTimer > 0.0f;
 		}
 
-		if ((Threatened || Fleeing || Sleeping || Health <= 0.0f) && ClaimedFoodID && GetOwner() && GetOwner()->GetWorld())
+		if ((Threatened || Fleeing || Sleeping || health->GetRatio() <= .03f) && ClaimedFoodID && GetOwner() && GetOwner()->GetWorld())
 		{
 			if (auto foodObject = GetOwner()->GetWorld()->GetGameObject(ClaimedFoodID))
 			{
@@ -290,12 +300,11 @@ namespace DinoIsland
 			}
 			ClaimedFoodID = BHive::NullID;
 		}
-		if (Health <= 0.0f)
+		if (!health->IsAlive())
 		{
-			Health = 0.0f;
 			State = "Dead";
 		}
-		else if (Sleeping && (Alerted || (SleepTimer <= 0.0f && MaxHealth > 0.0f && Health / MaxHealth >= HealedHealthFraction)))
+		else if (Sleeping && (Alerted || (SleepTimer <= 0.0f && health->GetHealth() > 0.0f && health->GetRatio() >= HealedHealthFraction)))
 		{
 			Sleeping = false;
 			Resting = false;
@@ -303,11 +312,10 @@ namespace DinoIsland
 			State = "Idle";
 		}
 
-		if ((Kind == "Carnivore" || Kind == "Dinosaur") && !Sleeping && !Alerted && !Fleeing && HurtTimer <= 0.0f
-			&& HuntTimer <= 0.0f && (State == "Idle" || State == "Wandering"))
+		if ((Kind == "Carnivore" || Kind == "Dinosaur") && !Sleeping && !Alerted && !Fleeing && HurtTimer <= 0.0f && HuntTimer <= 0.0f && (State == "Idle" || State == "Wandering"))
 		{
 			AwakeTimer += dt;
-			const float fraction = MaxHealth > 0.0f ? Health / MaxHealth : 0.0f;
+			const float fraction = health->GetRatio();
 			if (AwakeTimer > AwakeLimit || fraction < RestHealthFraction)
 			{
 				Sleeping = true;
@@ -330,14 +338,16 @@ namespace DinoIsland
 
 	void DinoComponent::OnDamaged(float amount, const glm::vec3 &attackerPosition)
 	{
-		if (amount <= 0.0f || Health <= 0.0f)
+		auto health = GetOwner()->GetComponent<HealthComponent>();
+
+		if (!health || !health->IsAlive() || amount <= 0.0f)
 			return;
 
-		Health = std::max(0.0f, Health - amount);
+		health->ApplyDamage(amount);
 		HurtTimer = 5.0f;
 		AttackerPosition = attackerPosition;
 		AlertTimer = std::max(AlertTimer, 3.0f);
-		Fleeing = MaxHealth > 0.0f && Health / MaxHealth < 0.35f;
+		Fleeing = health->GetRatio() < 0.35f;
 		if (Fleeing)
 			FleeTimer = 5.0f;
 	}
@@ -512,7 +522,7 @@ namespace DinoIsland
 			for (const auto &[id, object] : ctx.self->GetWorld()->GetGameObjects())
 			{
 				if (auto *member = GetAgent(object.get()); member && member->Kind == "Dinosaur" && member->PackRoaming && member->PreyID == agent->PreyID
-					&& FlatDistance(Position(ctx.self), Position(object.get())) <= Radius)
+														   && FlatDistance(Position(ctx.self), Position(object.get())) <= Radius)
 					++packSize;
 			}
 			if (packSize < 2)
@@ -653,15 +663,25 @@ namespace DinoIsland
 			result = agent->Sleeping;
 		else if (condition == "PreyInReach")
 		{
+
 			auto *prey = FindByID(ctx.self->GetWorld(), agent->PreyID);
+			auto health = prey->GetComponent<HealthComponent>();
+			if (!health)
+				return false;
+
 			auto *preyAgent = GetAgent(prey);
-			result = preyAgent && preyAgent->Health > 0.0f && (!RequirePreyCalled || agent->PreyCalled)
-				&& FlatDistance(Position(ctx.self), Position(prey)) <= preyAgent->CollisionRadius + (Range > 0.0f ? Range : 1.7f);
+			result = preyAgent && health->IsAlive() && (!RequirePreyCalled || agent->PreyCalled)
+					 && FlatDistance(Position(ctx.self), Position(prey)) <= preyAgent->CollisionRadius + (Range > 0.0f ? Range : 1.7f);
 		}
 		else if (condition == "HasPrey")
 		{
-			auto *prey = GetAgent(FindByID(ctx.self->GetWorld(), agent->PreyID));
-			result = prey && prey->Health > 0.0f && (!RequirePreyCalled || agent->PreyCalled);
+			auto *prey = FindByID(ctx.self->GetWorld(), agent->PreyID);
+			auto *preyAgent = GetAgent(prey);
+			auto health = prey->GetComponent<HealthComponent>();
+			if (!health)
+				return false;
+
+			result = prey && health->IsAlive() && (!RequirePreyCalled || agent->PreyCalled);
 		}
 		else if (condition == "HasRex")
 			result = FindByID(ctx.self->GetWorld(), agent->RexID) || FindNearest(ctx.self, {"Carnivore"}, Range > 0.0f ? Range : 30.0f);
@@ -682,7 +702,11 @@ namespace DinoIsland
 			result = agent->PreyID && !agent->PreyCalled && FindByID(ctx.self->GetWorld(), agent->PreyID);
 		else if (condition == "NeedsRest")
 		{
-			const float healthFraction = agent->MaxHealth > 0.0f ? agent->Health / agent->MaxHealth : 0.0f;
+			auto health = ctx.self->GetComponent<HealthComponent>();
+			if (!health)
+				return false;
+
+			const float healthFraction = health->GetRatio();
 			const bool wasResting = agent->Resting;
 			agent->Resting = wasResting ? healthFraction < agent->HealedHealthFraction : healthFraction < agent->RestHealthFraction && agent->HurtTimer <= 0.0f;
 			if (wasResting && !agent->Resting)
@@ -819,12 +843,12 @@ namespace DinoIsland
 	RTTR_REGISTRATION
 	{
 		{
-			BEGIN_REFLECT(DinoComponent)(META_DATA(BHive::EClassMetaData::ClassMetaData_ComponentSpawnable, true)) REFLECT_CONSTRUCTOR() REFLECT_PROPERTY(Kind) REFLECT_PROPERTY(State)
-				REFLECT_PROPERTY(Health) REFLECT_PROPERTY(MaxHealth) REFLECT_PROPERTY(Speed) REFLECT_PROPERTY(Damage) REFLECT_PROPERTY(AttackRange)
-				REFLECT_PROPERTY(CollisionRadius) REFLECT_PROPERTY(Hunger) REFLECT_PROPERTY(HungerRate) REFLECT_PROPERTY(ForageHunger) REFLECT_PROPERTY(RestHealthFraction)
-				REFLECT_PROPERTY(HealedHealthFraction) REFLECT_PROPERTY(FoodFullness) REFLECT_PROPERTY(Alerted) REFLECT_PROPERTY(Fleeing) REFLECT_PROPERTY(Sleeping)
-				REFLECT_PROPERTY(Threatened) REFLECT_PROPERTY(PreyCalled) REFLECT_PROPERTY(PackRoaming) REFLECT_PROPERTY(TargetID) REFLECT_PROPERTY(PreyID)
-				REFLECT_PROPERTY(LeaderID) REFLECT_PROPERTY(RexID) REFLECT_PROPERTY(AttackerID) REFLECT_PROPERTY(HuntTimer) REFLECT_PROPERTY(HuntCenter) COMPONENT_IMPL();
+			BEGIN_REFLECT(DinoComponent)(META_DATA(BHive::EClassMetaData::ClassMetaData_ComponentSpawnable, true)) REFLECT_CONSTRUCTOR() REFLECT_PROPERTY(Kind)
+				REFLECT_PROPERTY(State) REFLECT_PROPERTY(Speed) REFLECT_PROPERTY(Damage) REFLECT_PROPERTY(AttackRange) REFLECT_PROPERTY(CollisionRadius) REFLECT_PROPERTY(Hunger)
+					REFLECT_PROPERTY(HungerRate) REFLECT_PROPERTY(ForageHunger) REFLECT_PROPERTY(RestHealthFraction) REFLECT_PROPERTY(HealedHealthFraction)
+						REFLECT_PROPERTY(FoodFullness) REFLECT_PROPERTY(Alerted) REFLECT_PROPERTY(Fleeing) REFLECT_PROPERTY(Sleeping) REFLECT_PROPERTY(Threatened)
+							REFLECT_PROPERTY(PreyCalled) REFLECT_PROPERTY(PackRoaming) REFLECT_PROPERTY(TargetID) REFLECT_PROPERTY(PreyID) REFLECT_PROPERTY(LeaderID)
+								REFLECT_PROPERTY(RexID) REFLECT_PROPERTY(AttackerID) REFLECT_PROPERTY(HuntTimer) REFLECT_PROPERTY(HuntCenter) COMPONENT_IMPL();
 		}
 		{
 			BEGIN_REFLECT(DinoActionNode) REFLECT_CONSTRUCTOR();

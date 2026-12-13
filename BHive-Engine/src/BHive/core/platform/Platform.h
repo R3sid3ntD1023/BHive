@@ -20,6 +20,8 @@ namespace BHive
 
 			std::string FileName() const { return Path.stem().string(); }
 
+			std::string Extension() const { return Path.extension().string(); }
+
 			operator const std::filesystem::path &() const { return Path; }
 		};
 
@@ -29,11 +31,13 @@ namespace BHive
 
 		static FileInfo SaveFile(const char *filter, const char *title = "Save File");
 
+		static FileInfo GetDirectory();
+
 		static FileInfo OpenFile(Window &window, const char *filter, const char *title = "Open File");
 
 		static FileInfo SaveFile(Window &window, const char *filter, const char *title = "Save File");
 
-		static FileInfo GetDirectory();
+		static FileInfo GetDirectory(Window &window);
 
 		static bool MoveToRecycleBin(const std::filesystem::path &path);
 

@@ -65,8 +65,8 @@ namespace BHive
 		mSceneRenderer->AddPostProcessMaterial<AcesMaterial>();
 		mSceneRenderer->AddPostProcessMaterial<ColorGradingMaterial>();
 
-		auto mesh = MeshFactory::CreateSphere(1.0f, 32u, 32u);
-		auto plane = MeshFactory::CreatePlane(1.f, 1.f);
+		auto mesh = CreateSphere(1.0f, 32u, 32u);
+		auto plane = CreatePlane(1.f, 1.f);
 		mTexture = CreateRef<Texture2D>(decodedSprite.Size, decodedSprite.CreateInfo, decodedSprite.Data);
 
 		{

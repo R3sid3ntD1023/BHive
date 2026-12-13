@@ -5,10 +5,12 @@
 #include "importers/TextureImporter.h"
 #include "asset/Asset.h"
 #include "navigation/IWorldQuery.h"
+#include "gfx/material/MaterialTable.h"
 
 namespace BHive
 {
 	class Texture2D;
+	class StaticMesh;
 
 	struct FTerrainParameters
 	{
@@ -43,17 +45,34 @@ namespace BHive
 
 	REFLECT_EXTERN(FTerrainParameters)
 
+	struct FoilageData
+	{
+		AssetHandle<StaticMesh> Mesh;
+		MaterialTable Materials;
+		std::vector<FTransform> Placements;
+
+		template <typename Ar>
+		void Serialize(Ar &ar)
+		{
+			ar(MAKE_NVP(Mesh), MAKE_NVP(Materials), MAKE_NVP(Placements));
+		}
+	};
+
 	class BHIVE_API TerrainAsset : public Asset
 	{
 	public:
 		FTerrainParameters Parameters;
-		std::vector<int16_t> Heights;
 		glm::uvec2 HeightResolution;
-		std::vector<glm::vec4> WeightMaps;
-		std::vector<uint8_t> Holes;
+		MemoryBlock<glm::vec4> WeightMaps;
+		MemoryBlock<uint8_t> Holes;
+		MemoryBlock<int16_t> Heights;
+		std::vector<FoilageData> Foilage;
 
 		template <typename Ar>
-		void Serialize(Ar &ar);
+		void Serialize(Ar &ar)
+		{
+			ar(MAKE_NVP(Parameters), MAKE_NVP(HeightResolution), MAKE_NVP(Foilage), MAKE_NVP(Heights), MAKE_NVP(WeightMaps), MAKE_NVP(Holes));
+		}
 
 		REFLECTABLEV(Asset)
 	};

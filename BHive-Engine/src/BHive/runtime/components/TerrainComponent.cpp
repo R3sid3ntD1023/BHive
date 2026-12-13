@@ -88,6 +88,18 @@ namespace BHive
 				request.Transform = GetWorldTransform();
 				request.EntityID = context.EntityID;
 				context.Scene.SubmitMesh(request, mRenderContext);
+
+				for (auto foilage : mTerrainAsset->Foilage)
+				{
+					FMeshSubmissionRequest request{};
+					request.Mesh = foilage.Mesh.Get();
+					request.Materials = foilage.Materials;
+					request.Transform = GetWorldTransform();
+					request.InstanceTransforms = foilage.Placements;
+					request.IsInstanced = true;
+					request.EntityID = context.EntityID;
+					context.Scene.SubmitMesh(request, mRenderContext);
+				}
 			}
 		}
 	}
@@ -178,6 +190,19 @@ namespace BHive
 	void SkyComponent::OnRender(const FComponentRenderContext &context)
 	{
 		context.Scene.SubmitSky(mMaterial);
+	}
+
+	template <typename Ar>
+	void SkyComponent::Serialize(Ar &ar)
+	{
+		ar(MAKE_NVP(Procudural), MAKE_NVP(SunDirection), MAKE_NVP(Overcast), MAKE_NVP(Dark), MAKE_NVP(Flash));
+		if (Ar::is_loading::value)
+		{
+			FSkyBakeParameters params{SunDirection, Overcast, Dark, Flash};
+			mMaterial->SetBakeParameters(params);
+			mMaterial->SetProcedural(Procudural);
+			mMaterial->RequestBake();
+		}
 	}
 
 	REFLECT(SkyComponent)

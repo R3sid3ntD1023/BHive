@@ -8,7 +8,8 @@ set(RESOURCE_PATH "Resources/")
 
 include(GenerateExportHeader)
 
-add_library(${PROJECT_NAME} SHARED ${SFs} ${HFs})
+add_library(${PROJECT_NAME} SHARED ${SFs} ${HFs}
+    src/components/HealthComponent.cpp)
 set_target_properties(${PROJECT_NAME} PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED YES)
 
 foreach( OUTPUTCONFIG ${CMAKE_CONFIGURATION_TYPES} )

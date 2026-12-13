@@ -1,14 +1,36 @@
 {
     "value0": {
-        "mHandle": "c83588c8-bb5e-4c79-9c37-56adc065665e",
+        "mHandle": "fc3f7984-b2e0-4e46-82df-5dafcfddc581",
         "Objects": [
             {
                 "Type": "GameObject",
                 "Components": [
                     {
+                        "Type": "CameraComponent",
+                        "Data": {
+                            "Camera": {
+                                "value0": 0,
+                                "value1": {
+                                    "value0": 45.0,
+                                    "value1": 0.10000000149011612,
+                                    "value2": 2000.0
+                                },
+                                "value2": {
+                                    "value0": -10.0,
+                                    "value1": 10.0,
+                                    "value2": -10.0,
+                                    "value3": 10.0,
+                                    "value4": -1.0,
+                                    "value5": 1.0
+                                }
+                            },
+                            "IsPrimary": false
+                        }
+                    },
+                    {
                         "Type": "TagComponent",
                         "Data": {
-                            "mID": "9f6690c8-5f76-48cd-a806-d174665ac749",
+                            "mID": "4bb8fe76-6536-48cb-bdb5-69b8d6618c80",
                             "Name": "GameObject3",
                             "Group": 0
                         }
@@ -16,30 +38,400 @@
                     {
                         "Type": "TransformComponent",
                         "Data": {
-                            "Transform": {
-                                "Translation": [
-                                    0.0,
-                                    0.0,
-                                    0.0
-                                ],
-                                "Rotation": [
-                                    0.0,
-                                    0.0,
-                                    0.0
-                                ],
-                                "Scale": [
-                                    1.0,
-                                    1.0,
-                                    1.0
-                                ]
-                            }
+                            "Transform": "[{0,10,10}{-45,0,0}{1,1,1}]"
                         }
                     },
                     {
                         "Type": "RelationshipComponent",
                         "Data": {
                             "Parent": "00000000-0000-0000-0000-000000000000",
-                            "Children": []
+                            "Children": [ ]
+                        }
+                    }
+                ]
+            },
+            {
+                "Type": "GameObject",
+                "Components": [
+                    {
+                        "Type": "StaticMeshComponent",
+                        "Data": {
+                            "OverrideMaterials": {
+                                "Materials": [
+                                    "fa90a3d3-0bb5-4893-b1f5-1846b6faa261"
+                                ]
+                            },
+                            "Mesh": "00000000-0000-0000-0000-000000000003"
+                        }
+                    },
+                    {
+                        "Type": "TagComponent",
+                        "Data": {
+                            "mID": "07dc4fd0-e287-4d71-9f57-52cbb60a8467",
+                            "Name": "Ocean",
+                            "Group": 0
+                        }
+                    },
+                    {
+                        "Type": "TransformComponent",
+                        "Data": {
+                            "Transform": "[{0,0,0}{0,0,0}{1,1,1}]"
+                        }
+                    },
+                    {
+                        "Type": "RelationshipComponent",
+                        "Data": {
+                            "Parent": "00000000-0000-0000-0000-000000000000",
+                            "Children": [ ]
+                        }
+                    }
+                ]
+            },
+            {
+                "Type": "GameObject",
+                "Components": [
+                    {
+                        "Type": "PhysicsComponent",
+                        "Data": {
+                            "Settings": {
+                                "PhysicsEnabled": true,
+                                "BodyType": 0,
+                                "Mass": 1.0,
+                                "LinearDamping": 0.0,
+                                "AngularDamping": 0.0,
+                                "GravityEnabled": true,
+                                "InitialVelocity": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "LinearLockAxis": 0,
+                                "AngularLockAxis": 0
+                            }
+                        }
+                    },
+                    {
+                        "Type": "TagComponent",
+                        "Data": {
+                            "mID": "6fa01a7e-0e2f-4e5f-8585-a81da6585d81",
+                            "Name": "AudioGameObj",
+                            "Group": 0
+                        }
+                    },
+                    {
+                        "Type": "TransformComponent",
+                        "Data": {
+                            "Transform": "[{0,1,0}{0,0,0}{1,1,1}]"
+                        }
+                    },
+                    {
+                        "Type": "RelationshipComponent",
+                        "Data": {
+                            "Parent": "00000000-0000-0000-0000-000000000000",
+                            "Children": [ ]
+                        }
+                    },
+                    {
+                        "Type": "SphereColliderComponent",
+                        "Data": {
+                            "CollisionEnabled": true,
+                            "Offset": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "Color": [
+                                1.0,
+                                0.0,
+                                1.0,
+                                1.0
+                            ],
+                            "IsTrigger": false,
+                            "CollisionChannel": 2,
+                            "CollisionChannelMasks": 65535,
+                            "PhysicsMaterial": "00000000-0000-0000-0000-000000000000",
+                            "Radius": 0.5
+                        }
+                    },
+                    {
+                        "Type": "SpriteComponent",
+                        "Data": {
+                            "Color": [
+                                1.0,
+                                1.0,
+                                1.0,
+                                1.0
+                            ],
+                            "Size": [
+                                1.0,
+                                1.0
+                            ],
+                            "Tiling": [
+                                1.0,
+                                1.0
+                            ],
+                            "Sprite": "0201651b-2e17-4e09-b050-422c403b95ca"
+                        }
+                    }
+                ]
+            },
+            {
+                "Type": "GameObject",
+                "Components": [
+                    {
+                        "Type": "AudioComponent",
+                        "Data": {
+                            "AutoPlay": true,
+                            "Audio": "a8f4da94-200e-4ade-9c54-ae733b7d9b56"
+                        }
+                    },
+                    {
+                        "Type": "TagComponent",
+                        "Data": {
+                            "mID": "647d9d00-6ca1-44a9-8d22-070a190a86fa",
+                            "Name": "GameObject2",
+                            "Group": 0
+                        }
+                    },
+                    {
+                        "Type": "TransformComponent",
+                        "Data": {
+                            "Transform": "[{0,40,0}{0,0,0}{1,1,1}]"
+                        }
+                    },
+                    {
+                        "Type": "RelationshipComponent",
+                        "Data": {
+                            "Parent": "00000000-0000-0000-0000-000000000000",
+                            "Children": [ ]
+                        }
+                    },
+                    {
+                        "Type": "SphereColliderComponent",
+                        "Data": {
+                            "CollisionEnabled": true,
+                            "Offset": [
+                                0.0,
+                                0.0,
+                                0.0
+                            ],
+                            "Color": [
+                                1.0,
+                                0.0,
+                                1.0,
+                                1.0
+                            ],
+                            "IsTrigger": false,
+                            "CollisionChannel": 2,
+                            "CollisionChannelMasks": 65535,
+                            "PhysicsMaterial": "00000000-0000-0000-0000-000000000000",
+                            "Radius": 0.5
+                        }
+                    },
+                    {
+                        "Type": "PhysicsComponent",
+                        "Data": {
+                            "Settings": {
+                                "PhysicsEnabled": true,
+                                "BodyType": 2,
+                                "Mass": 1.0,
+                                "LinearDamping": 0.0,
+                                "AngularDamping": 0.0,
+                                "GravityEnabled": true,
+                                "InitialVelocity": [
+                                    1.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "LinearLockAxis": 0,
+                                "AngularLockAxis": 5
+                            }
+                        }
+                    },
+                    {
+                        "Type": "BehaviorTreeComponent",
+                        "Data": {
+                            "TreeAsset": "64088743-dc90-4841-a226-af1f1e043d29"
+                        }
+                    },
+                    {
+                        "Type": "NoiseEmitterComponent",
+                        "Data": {
+                            "Radius": 10.0,
+                            "RepeatInterval": 0.5,
+                            "WaveDuration": 1.0,
+                            "DebugDrawEnabled": true
+                        }
+                    },
+                    {
+                        "Type": "AIPerceptionComponent",
+                        "Data": {
+                            "TargetID": "00000000-0000-0000-0000-000000000000",
+                            "Config": {
+                                "SightRange": 40.0,
+                                "SightFovDegrees": 110.0,
+                                "CloseRange": 6.0,
+                                "SightRate": 1.2000000476837159,
+                                "EyeHeight": 0.5,
+                                "SightInterval": 0.10000000149011612,
+                                "HearingSensitivity": 1.0,
+                                "TouchRadius": 1.600000023841858,
+                                "DamageThreshold": 5.0
+                            },
+                            "Stimuli": [
+                                0,
+                                1,
+                                2,
+                                3
+                            ],
+                            "DebugDrawEnabled": true
+                        }
+                    },
+                    {
+                        "Type": "StaticMeshComponent",
+                        "Data": {
+                            "OverrideMaterials": {
+                                "Materials": [
+                                    "00000000-0000-0000-0000-000000000002"
+                                ]
+                            },
+                            "Mesh": "00000000-0000-0000-0000-000000000001"
+                        }
+                    }
+                ]
+            },
+            {
+                "Type": "GameObject",
+                "Components": [
+                    {
+                        "Type": "TagComponent",
+                        "Data": {
+                            "mID": "e12ac405-83c5-4961-ad81-ff7ea981d50c",
+                            "Name": "Main Light",
+                            "Group": 0
+                        }
+                    },
+                    {
+                        "Type": "TransformComponent",
+                        "Data": {
+                            "Transform": "[{0,0,0}{0,-90,0}{1,1,1}]"
+                        }
+                    },
+                    {
+                        "Type": "RelationshipComponent",
+                        "Data": {
+                            "Parent": "00000000-0000-0000-0000-000000000000",
+                            "Children": [ ]
+                        }
+                    },
+                    {
+                        "Type": "DirectionalLightComponent",
+                        "Data": {
+                            "Color": [
+                                1.0,
+                                1.0,
+                                1.0,
+                                10.0
+                            ]
+                        }
+                    }
+                ]
+            },
+            {
+                "Type": "GameObject",
+                "Components": [
+                    {
+                        "Type": "PhysicsComponent",
+                        "Data": {
+                            "Settings": {
+                                "PhysicsEnabled": true,
+                                "BodyType": 0,
+                                "Mass": 1.0,
+                                "LinearDamping": 0.0,
+                                "AngularDamping": 0.0,
+                                "GravityEnabled": true,
+                                "InitialVelocity": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "LinearLockAxis": 0,
+                                "AngularLockAxis": 0
+                            }
+                        }
+                    },
+                    {
+                        "Type": "TagComponent",
+                        "Data": {
+                            "mID": "4ae7e2c7-092a-4459-9d37-b38d6399bdbc",
+                            "Name": "Terrain",
+                            "Group": 0
+                        }
+                    },
+                    {
+                        "Type": "RelationshipComponent",
+                        "Data": {
+                            "Parent": "00000000-0000-0000-0000-000000000000",
+                            "Children": [ ]
+                        }
+                    },
+                    {
+                        "Type": "TransformComponent",
+                        "Data": {
+                            "Transform": "[{0,0,0}{0,0,0}{1,1,1}]"
+                        }
+                    },
+                    {
+                        "Type": "TerrainComponent",
+                        "Data": {
+                            "CollisionEnabled": true,
+                            "Offset": [
+                                -1000.0,
+                                0.0,
+                                -1000.0
+                            ],
+                            "Color": [
+                                1.0,
+                                0.0,
+                                1.0,
+                                1.0
+                            ],
+                            "IsTrigger": false,
+                            "CollisionChannel": 2,
+                            "CollisionChannelMasks": 65535,
+                            "PhysicsMaterial": "00000000-0000-0000-0000-000000000000",
+                            "Terrain": "b56e574b-15e6-4689-84ec-cf740b9a9d19",
+                            "Material": {
+                                "Materials": [
+                                    "a3a18653-1398-4e94-b81d-23843d99db62"
+                                ]
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                "Type": "GameObject",
+                "Components": [
+                    {
+                        "Type": "TagComponent",
+                        "Data": {
+                            "mID": "f329e438-3264-4ce9-b97e-d04e259e9c55",
+                            "Name": "GameObject3",
+                            "Group": 0
+                        }
+                    },
+                    {
+                        "Type": "TransformComponent",
+                        "Data": {
+                            "Transform": "[{0,0,0}{0,0,0}{1,1,1}]"
+                        }
+                    },
+                    {
+                        "Type": "RelationshipComponent",
+                        "Data": {
+                            "Parent": "00000000-0000-0000-0000-000000000000",
+                            "Children": [ ]
                         }
                     },
                     {
@@ -94,520 +486,9 @@
                 "Type": "GameObject",
                 "Components": [
                     {
-                        "Type": "SpriteComponent",
-                        "Data": {
-                            "Color": [
-                                1.0,
-                                1.0,
-                                1.0,
-                                1.0
-                            ],
-                            "Size": [
-                                1.0,
-                                1.0
-                            ],
-                            "Tiling": [
-                                1.0,
-                                1.0
-                            ],
-                            "Sprite": "b9cde0a2-6866-4810-90e0-f6ac9f6625f0"
-                        }
-                    },
-                    {
                         "Type": "TagComponent",
                         "Data": {
-                            "mID": "25975ec6-46a3-40fc-99e6-de1ceabd958e",
-                            "Name": "AudioGameObj",
-                            "Group": 0
-                        }
-                    },
-                    {
-                        "Type": "TransformComponent",
-                        "Data": {
-                            "Transform": {
-                                "Translation": [
-                                    0.0,
-                                    1.0,
-                                    0.0
-                                ],
-                                "Rotation": [
-                                    0.0,
-                                    0.0,
-                                    0.0
-                                ],
-                                "Scale": [
-                                    1.0,
-                                    1.0,
-                                    1.0
-                                ]
-                            }
-                        }
-                    },
-                    {
-                        "Type": "RelationshipComponent",
-                        "Data": {
-                            "Parent": "00000000-0000-0000-0000-000000000000",
-                            "Children": []
-                        }
-                    },
-                    {
-                        "Type": "PhysicsComponent",
-                        "Data": {
-                            "Settings": {
-                                "PhysicsEnabled": true,
-                                "BodyType": 0,
-                                "Mass": 1.0,
-                                "LinearDamping": 0.0,
-                                "AngularDamping": 0.0,
-                                "GravityEnabled": true,
-                                "InitialVelocity": [
-                                    0.0,
-                                    0.0,
-                                    0.0
-                                ],
-                                "LinearLockAxis": 0,
-                                "AngularLockAxis": 0
-                            }
-                        }
-                    },
-                    {
-                        "Type": "SphereColliderComponent",
-                        "Data": {
-                            "CollisionEnabled": true,
-                            "Offset": [
-                                0.0,
-                                0.0,
-                                0.0
-                            ],
-                            "Color": [
-                                1.0,
-                                0.0,
-                                1.0,
-                                1.0
-                            ],
-                            "IsTrigger": false,
-                            "CollisionChannel": 2,
-                            "CollisionChannelMasks": 65535,
-                            "PhysicsMaterial": "00000000-0000-0000-0000-000000000000",
-                            "Radius": 0.5
-                        }
-                    }
-                ]
-            },
-            {
-                "Type": "GameObject",
-                "Components": [
-                    {
-                        "Type": "CameraComponent",
-                        "Data": {
-                            "Camera": {
-                                "value0": 0,
-                                "value1": {
-                                    "value0": 45.0,
-                                    "value1": 0.10000000149011612,
-                                    "value2": 2000.0
-                                },
-                                "value2": {
-                                    "value0": -10.0,
-                                    "value1": 10.0,
-                                    "value2": -10.0,
-                                    "value3": 10.0,
-                                    "value4": -1.0,
-                                    "value5": 1.0
-                                }
-                            },
-                            "IsPrimary": false
-                        }
-                    },
-                    {
-                        "Type": "TagComponent",
-                        "Data": {
-                            "mID": "74156476-d750-4bbb-b6d5-97273790f020",
-                            "Name": "GameObject3",
-                            "Group": 0
-                        }
-                    },
-                    {
-                        "Type": "TransformComponent",
-                        "Data": {
-                            "Transform": {
-                                "Translation": [
-                                    0.0,
-                                    10.0,
-                                    10.0
-                                ],
-                                "Rotation": [
-                                    -45.0,
-                                    0.0,
-                                    0.0
-                                ],
-                                "Scale": [
-                                    1.0,
-                                    1.0,
-                                    1.0
-                                ]
-                            }
-                        }
-                    },
-                    {
-                        "Type": "RelationshipComponent",
-                        "Data": {
-                            "Parent": "00000000-0000-0000-0000-000000000000",
-                            "Children": []
-                        }
-                    }
-                ]
-            },
-            {
-                "Type": "GameObject",
-                "Components": [
-                    {
-                        "Type": "StaticMeshComponent",
-                        "Data": {
-                            "OverrideMaterials": {
-                                "Materials": [
-                                    "e6f987d0-fa66-47a6-977e-d2b10a618489"
-                                ]
-                            },
-                            "Mesh": "00000000-0000-0000-0000-000000000003"
-                        }
-                    },
-                    {
-                        "Type": "TagComponent",
-                        "Data": {
-                            "mID": "1412b2e4-04bf-4578-b382-9da8dfcd0082",
-                            "Name": "Ocean",
-                            "Group": 0
-                        }
-                    },
-                    {
-                        "Type": "TransformComponent",
-                        "Data": {
-                            "Transform": {
-                                "Translation": [
-                                    0.0,
-                                    0.0,
-                                    0.0
-                                ],
-                                "Rotation": [
-                                    0.0,
-                                    0.0,
-                                    0.0
-                                ],
-                                "Scale": [
-                                    1.0,
-                                    1.0,
-                                    1.0
-                                ]
-                            }
-                        }
-                    },
-                    {
-                        "Type": "RelationshipComponent",
-                        "Data": {
-                            "Parent": "00000000-0000-0000-0000-000000000000",
-                            "Children": []
-                        }
-                    }
-                ]
-            },
-            {
-                "Type": "GameObject",
-                "Components": [
-                    {
-                        "Type": "TagComponent",
-                        "Data": {
-                            "mID": "cea71f40-f9df-4e5a-8140-222f94363052",
-                            "Name": "GameObject2",
-                            "Group": 0
-                        }
-                    },
-                    {
-                        "Type": "TransformComponent",
-                        "Data": {
-                            "Transform": {
-                                "Translation": [
-                                    5.700019359588623,
-                                    39.911766052246097,
-                                    0.0
-                                ],
-                                "Rotation": [
-                                    0.0,
-                                    -0.0,
-                                    0.0
-                                ],
-                                "Scale": [
-                                    1.0,
-                                    1.0,
-                                    1.0
-                                ]
-                            }
-                        }
-                    },
-                    {
-                        "Type": "SphereColliderComponent",
-                        "Data": {
-                            "CollisionEnabled": true,
-                            "Offset": [
-                                0.0,
-                                0.0,
-                                0.0
-                            ],
-                            "Color": [
-                                1.0,
-                                0.0,
-                                1.0,
-                                1.0
-                            ],
-                            "IsTrigger": false,
-                            "CollisionChannel": 2,
-                            "CollisionChannelMasks": 65535,
-                            "PhysicsMaterial": "00000000-0000-0000-0000-000000000000",
-                            "Radius": 0.5
-                        }
-                    },
-                    {
-                        "Type": "AIPerceptionComponent",
-                        "Data": {
-                            "TargetID": "00000000-0000-0000-0000-000000000000",
-                            "Config": {
-                                "SightRange": 40.0,
-                                "SightFovDegrees": 110.0,
-                                "CloseRange": 6.0,
-                                "SightRate": 1.2000000476837159,
-                                "EyeHeight": 0.5,
-                                "SightInterval": 0.10000000149011612,
-                                "HearingSensitivity": 1.0,
-                                "TouchRadius": 1.600000023841858,
-                                "DamageThreshold": 5.0
-                            },
-                            "Stimuli": [
-                                0,
-                                1,
-                                2,
-                                3
-                            ],
-                            "DebugDrawEnabled": true
-                        }
-                    },
-                    {
-                        "Type": "RelationshipComponent",
-                        "Data": {
-                            "Parent": "00000000-0000-0000-0000-000000000000",
-                            "Children": []
-                        }
-                    },
-                    {
-                        "Type": "PhysicsComponent",
-                        "Data": {
-                            "Settings": {
-                                "PhysicsEnabled": true,
-                                "BodyType": 2,
-                                "Mass": 1.0,
-                                "LinearDamping": 0.0,
-                                "AngularDamping": 0.0,
-                                "GravityEnabled": true,
-                                "InitialVelocity": [
-                                    1.0,
-                                    0.0,
-                                    0.0
-                                ],
-                                "LinearLockAxis": 0,
-                                "AngularLockAxis": 5
-                            }
-                        }
-                    },
-                    {
-                        "Type": "NoiseEmitterComponent",
-                        "Data": {
-                            "Radius": 10.0,
-                            "RepeatInterval": 0.5,
-                            "WaveDuration": 1.0,
-                            "DebugDrawEnabled": true
-                        }
-                    },
-                    {
-                        "Type": "AudioComponent",
-                        "Data": {
-                            "AutoPlay": true,
-                            "Audio": "18c3f9d9-61c7-47ae-a1d7-9a6cb4903f9c"
-                        }
-                    },
-                    {
-                        "Type": "BehaviorTreeComponent",
-                        "Data": {
-                            "TreeAsset": "b9fc4264-696b-4e41-b145-fabcf7959cf4"
-                        }
-                    },
-                    {
-                        "Type": "StaticMeshComponent",
-                        "Data": {
-                            "OverrideMaterials": {
-                                "Materials": [
-                                    "00000000-0000-0000-0000-000000000002"
-                                ]
-                            },
-                            "Mesh": "00000000-0000-0000-0000-000000000001"
-                        }
-                    }
-                ]
-            },
-            {
-                "Type": "GameObject",
-                "Components": [
-                    {
-                        "Type": "TagComponent",
-                        "Data": {
-                            "mID": "0787f53d-eb92-448a-b32c-8d79ba58ab98",
-                            "Name": "Terrain",
-                            "Group": 0
-                        }
-                    },
-                    {
-                        "Type": "RelationshipComponent",
-                        "Data": {
-                            "Parent": "00000000-0000-0000-0000-000000000000",
-                            "Children": []
-                        }
-                    },
-                    {
-                        "Type": "TransformComponent",
-                        "Data": {
-                            "Transform": {
-                                "Translation": [
-                                    0.0,
-                                    0.0,
-                                    0.0
-                                ],
-                                "Rotation": [
-                                    0.0,
-                                    0.0,
-                                    0.0
-                                ],
-                                "Scale": [
-                                    1.0,
-                                    1.0,
-                                    1.0
-                                ]
-                            }
-                        }
-                    },
-                    {
-                        "Type": "PhysicsComponent",
-                        "Data": {
-                            "Settings": {
-                                "PhysicsEnabled": true,
-                                "BodyType": 0,
-                                "Mass": 1.0,
-                                "LinearDamping": 0.0,
-                                "AngularDamping": 0.0,
-                                "GravityEnabled": true,
-                                "InitialVelocity": [
-                                    0.0,
-                                    0.0,
-                                    0.0
-                                ],
-                                "LinearLockAxis": 0,
-                                "AngularLockAxis": 0
-                            }
-                        }
-                    },
-                    {
-                        "Type": "TerrainComponent",
-                        "Data": {
-                            "CollisionEnabled": true,
-                            "Offset": [
-                                -1000.0,
-                                0.0,
-                                -1000.0
-                            ],
-                            "Color": [
-                                1.0,
-                                0.0,
-                                1.0,
-                                1.0
-                            ],
-                            "IsTrigger": false,
-                            "CollisionChannel": 2,
-                            "CollisionChannelMasks": 65535,
-                            "PhysicsMaterial": "00000000-0000-0000-0000-000000000000",
-                            "Terrain": "9296e07d-ee8c-43b9-bd02-cc280c617f12",
-                            "Material": {
-                                "Materials": [
-                                    "a291da06-03c9-4edf-812b-294c8c3615b9"
-                                ]
-                            }
-                        }
-                    }
-                ]
-            },
-            {
-                "Type": "GameObject",
-                "Components": [
-                    {
-                        "Type": "TagComponent",
-                        "Data": {
-                            "mID": "14d2c193-af48-4d40-b567-f8cf97492749",
-                            "Name": "Main Light",
-                            "Group": 0
-                        }
-                    },
-                    {
-                        "Type": "TransformComponent",
-                        "Data": {
-                            "Transform": {
-                                "Translation": [
-                                    0.0,
-                                    0.0,
-                                    0.0
-                                ],
-                                "Rotation": [
-                                    -45.0,
-                                    -90.0,
-                                    0.0
-                                ],
-                                "Scale": [
-                                    1.0,
-                                    1.0,
-                                    1.0
-                                ]
-                            }
-                        }
-                    },
-                    {
-                        "Type": "RelationshipComponent",
-                        "Data": {
-                            "Parent": "00000000-0000-0000-0000-000000000000",
-                            "Children": []
-                        }
-                    },
-                    {
-                        "Type": "DirectionalLightComponent",
-                        "Data": {
-                            "Color": [
-                                1.0,
-                                1.0,
-                                1.0,
-                                10.0
-                            ]
-                        }
-                    }
-                ]
-            },
-            {
-                "Type": "GameObject",
-                "Components": [
-                    {
-                        "Type": "RelationshipComponent",
-                        "Data": {
-                            "Parent": "00000000-0000-0000-0000-000000000000",
-                            "Children": []
-                        }
-                    },
-                    {
-                        "Type": "TagComponent",
-                        "Data": {
-                            "mID": "a4c8f838-6af2-4ad1-b658-fca0b392106c",
+                            "mID": "ae86a5d5-2813-44e7-882d-182e205aba7d",
                             "Name": "Sky",
                             "Group": 0
                         }
@@ -615,28 +496,29 @@
                     {
                         "Type": "TransformComponent",
                         "Data": {
-                            "Transform": {
-                                "Translation": [
-                                    0.0,
-                                    0.0,
-                                    0.0
-                                ],
-                                "Rotation": [
-                                    0.0,
-                                    0.0,
-                                    0.0
-                                ],
-                                "Scale": [
-                                    1.0,
-                                    1.0,
-                                    1.0
-                                ]
-                            }
+                            "Transform": "[{0,0,0}{0,0,0}{1,1,1}]"
                         }
                     },
                     {
                         "Type": "SkyComponent",
-                        "Data": {}
+                        "Data": {
+                            "Procudural": true,
+                            "SunDirection": [
+                                1.0,
+                                0.5,
+                                0.0
+                            ],
+                            "Overcast": 0.20000000298023225,
+                            "Dark": 0.0,
+                            "Flash": 0.0
+                        }
+                    },
+                    {
+                        "Type": "RelationshipComponent",
+                        "Data": {
+                            "Parent": "00000000-0000-0000-0000-000000000000",
+                            "Children": [ ]
+                        }
                     }
                 ]
             }

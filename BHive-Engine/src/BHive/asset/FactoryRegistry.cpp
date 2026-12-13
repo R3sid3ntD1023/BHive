@@ -2,6 +2,7 @@
 #include "factories/AudioFactory.h"
 #include "factories/SpriteFactory.h"
 #include "factories/TextureFactory.h"
+#include "factories/IMeshFactory.h"
 
 namespace BHive
 {
@@ -10,6 +11,7 @@ namespace BHive
 		Register(Register<AudioFactory>(), {".ogg", ".wav"});
 		Register(Register<TextureFactory>(), {".png", ".jpg", ".jpeg"});
 		Register(Register<SpriteFactory>(), {".sprite"});
+		Register(Register<MeshFactory>(), {".glb", ".gltf", ".fbx", ".obj"});
 	}
 
 	void FactoryRegistry::Register(Factory *factory, std::initializer_list<std::string> exts)

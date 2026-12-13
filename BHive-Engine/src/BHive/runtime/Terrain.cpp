@@ -4,12 +4,6 @@
 namespace BHive
 {
 
-	template <typename Ar>
-	void TerrainAsset::Serialize(Ar &ar)
-	{
-		ar(MAKE_NVP(Parameters), MAKE_NVP(Heights), MAKE_NVP(HeightResolution), MAKE_NVP(WeightMaps), MAKE_NVP(Holes));
-	}
-
 	Terrain::Terrain(Ref<TerrainAsset> asset)
 		: mAsset(asset)
 	{
@@ -110,7 +104,7 @@ namespace BHive
 		const auto res = params.Resolution;
 		const auto texRes = mAsset->HeightResolution;
 
-		if (texRes.x == 0 || texRes.y == 0 || mAsset->Heights.empty())
+		if (texRes.x == 0 || texRes.y == 0 || mAsset->Heights.GetSize() == 0)
 			return m;
 
 		const uint32_t vertexCount = (res + 1) * (res + 1);
@@ -304,7 +298,7 @@ namespace BHive
 		auto tex = TextureImporter::FromFile(path);
 
 		asset.HeightResolution = tex.Size;
-		asset.Heights.resize(tex.Size.x * tex.Size.y);
+		asset.Heights.Allocate(tex.Size.x * tex.Size.y);
 
 		for (uint32_t y = 0; y < tex.Size.y; ++y)
 		{
