@@ -52,6 +52,7 @@ namespace BHive
 		Ref<StaticMesh> mTerrainMesh;
 		AssetHandle<TerrainAsset> mTerrainAsset;
 		ContextHandle mRenderContext{};
+		std::vector<ContextHandle> mFoilageContexts;
 
 		bool mDirtyFlags[2]{false, false};
 	};
@@ -81,7 +82,7 @@ namespace BHive
 
 	private:
 		Ref<SkyMaterial> mMaterial;
-	};
+		};
 
 	REFLECT_EXTERN(SkyComponent)
 } // namespace BHive

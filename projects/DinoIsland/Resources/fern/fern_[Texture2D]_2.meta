@@ -1,8 +1,8 @@
 {
     "MetaData": {
-        "Handle": "d0e9b4cd-c536-4502-b8db-6e3e5a70434c",
-        "Type": "StaticMesh",
-        "Name": "fern",
+        "Handle": "408499ec-91fb-4468-baa5-e729698501df",
+        "Type": "Texture2D",
+        "Name": "fern/fern_[Texture2D]_2",
         "SourcePath": "C:\\Users\\dariu\\Documents\\Game\\assets\\models\\fern.glb",
         "SourceTimeStamp": 134365568020861861
     }

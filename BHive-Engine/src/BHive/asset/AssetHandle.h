@@ -31,7 +31,7 @@ namespace BHive
 
 		const UUID &GetID() const { return mID; }
 
-		bool IsValid() const { return (mRef != nullptr) || AssetManager::IsAssetHandleValid(mID); }
+		bool IsValid() const { return (mRef != nullptr) || (bool)mID; }
 
 		template <typename A>
 		inline std::string SaveMinimal(const A &ar) const

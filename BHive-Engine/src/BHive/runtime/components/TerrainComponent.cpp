@@ -91,14 +91,14 @@ namespace BHive
 
 				for (auto foilage : mTerrainAsset->Foilage)
 				{
-					FMeshSubmissionRequest request{};
-					request.Mesh = foilage.Mesh.Get();
-					request.Materials = foilage.Materials;
-					request.Transform = GetWorldTransform();
-					request.InstanceTransforms = foilage.Placements;
-					request.IsInstanced = true;
-					request.EntityID = context.EntityID;
-					context.Scene.SubmitMesh(request, mRenderContext);
+					FMeshSubmissionRequest f{};
+					f.Mesh = foilage.Mesh.Get();
+					f.Materials = foilage.Materials;
+					f.Transform = GetWorldTransform();
+					f.InstanceTransforms = foilage.Placements;
+					f.IsInstanced = true;
+					f.EntityID = context.EntityID;
+					context.Scene.SubmitMesh(f, mFoilageContexts.emplace_back());
 				}
 			}
 		}

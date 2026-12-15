@@ -324,6 +324,25 @@ namespace BHive
 
 		ImGui::End();
 
+		if (ImGui::Begin("Assets"))
+		{
+			for (auto &[id, m] : mAssetManager.GetAssetRegistry())
+			{
+				ImGui::SeparatorText(id.ToString().c_str());
+
+				auto n = m.Name;
+				auto h = m.Handle.ToString();
+				auto p = m.SourcePath.string();
+				auto st = m.SourceTimeStamp;
+				auto t = m.Type.get_name();
+
+				auto str = std::format("Name: {} \n\r Handle: {} \r\n SourcePath: {} \r\n TimeStamp: {} \r\n Type: {} \r\n", n, h, p, st, t.data());
+				ImGui::Text(str.c_str());
+			}
+		}
+
+		ImGui::End();
+
 		if (ImGui::Begin("Sky Controls"))
 		{
 			static int prod = 0;
@@ -377,24 +396,54 @@ namespace BHive
 	{
 		auto handle = mAssetManager.ImportAsset("E://Files//Mods//Resident Evil 4  - The Mercenaries - Leon Theme.wav");
 		auto texture = mAssetManager.ImportAsset("C:\\Users\\dariu\\Documents\\BHive\\projects\\Mario\\resources\\NES - Super Mario Bros - Tileset.png");
+		auto fern = mAssetManager.ImportAsset(ENGINE_PATH "/../../Game/assets/models/fern.glb");
+
+		auto sprite = CreateRef<Sprite>(texture, glm::vec2{0, 0}, glm::vec2{1, 1});
+		auto spriteHandle = mAssetManager.RegisterExternalAsset(sprite, "Sprite");
+
+		auto oceanMat = CreateRef<OceanMaterial>();
+		auto oceanMatID = mAssetManager.RegisterExternalAsset(oceanMat, "OceanMaterial");
+
+		auto terrainAsset = CreateRef<TerrainAsset>();
+		TerrainImporter::Import(*terrainAsset, "C:\\Users\\dariu\\Documents\\Game\\assets\\textures\\hawaii_height_map.png");
+		auto terrainMaterial = CreateRef<TerrainMaterial>();
+		auto terrainID = mAssetManager.RegisterExternalAsset(terrainAsset, "Terrain");
+		auto terrainMaterialID = mAssetManager.RegisterExternalAsset(terrainMaterial, "TerrainMaterial");
+
+		auto btAsset = CreateRef<BehaviorTreeAsset>();
+		auto btHandle = mAssetManager.RegisterExternalAsset(btAsset, "Trees/HerbivoreAI");
+
+		try
+		{
+			auto input = Project::GetResourceDirectory() / "Trees/HerbivoreAI.json";
+			auto output = "Trees/HerbivoreAI.asset";
+
+			{
+				std::ifstream in(input);
+				cereal::JSONInputArchive ar(in);
+				btAsset->Serialize(ar);
+			}
+
+			mAssetManager.ExportAsset(btAsset, output);
+		}
+		catch (const std::exception &e)
+		{
+			ASSERT(false, "{}", e.what());
+		}
 
 		if (handle)
 		{
-			auto gameObject = mCurrentWorld->CreateGameObject("AudioGameObj");
+			auto gameObject = mCurrentWorld->CreateGameObject("Mario");
 			gameObject->AddComponent<PhysicsComponent>();
 			gameObject->AddComponent<SphereColliderComponent>();
 			gameObject->GetComponent<TransformComponent>()->SetTransform({{0.f, 1.f, 0.f}});
 
-			auto sprite = CreateRef<Sprite>(texture, glm::vec2{0, 0}, glm::vec2{1, 1});
-			auto s = mAssetManager.RegisterExternalAsset(sprite, "Sprite");
-			AssetSerializer::Export(sprite, Project::GetResourceDirectory() / "Sprite.asset");
-
 			auto sc = gameObject->AddComponent<SpriteComponent>();
-			sc->Sprite = s;
+			sc->Sprite = spriteHandle;
 		}
 
 		{
-			auto gameObject = mCurrentWorld->CreateGameObject("GameObject2");
+			auto gameObject = mCurrentWorld->CreateGameObject("Dinosaur");
 			sGameObjectID = gameObject->GetID();
 
 			auto p = gameObject->AddComponent<PhysicsComponent>();
@@ -424,27 +473,7 @@ namespace BHive
 			perception->DebugDrawEnabled = true;
 
 			auto bt = gameObject->AddComponent<BehaviorTreeComponent>();
-
-			try
-			{
-				auto input = Project::GetResourceDirectory() / "Trees/HerbivoreAI.json";
-				auto output = Project::GetResourceDirectory() / "Trees/HerbivoreAI.asset";
-				Ref<BehaviorTreeAsset> asset = CreateRef<BehaviorTreeAsset>();
-
-				{
-					std::ifstream in(input);
-					cereal::JSONInputArchive ar(in);
-					asset->Serialize(ar);
-				}
-
-				AssetSerializer::Export(asset, output);
-
-				bt->TreeAsset = mAssetManager.RegisterExternalAsset(asset, "Trees/HerbivoreAI");
-			}
-			catch (const std::exception &e)
-			{
-				ASSERT(false, "{}", e.what());
-			}
+			bt->TreeAsset = btHandle;
 
 			auto smp = gameObject->AddComponent<StaticMeshComponent>();
 			smp->SetStaticMesh(sMeshID);
@@ -452,25 +481,27 @@ namespace BHive
 		}
 
 		{
-			Ref<TerrainAsset> asset = CreateRef<TerrainAsset>();
-			asset->Parameters.Resolution = 512;
-			asset->Parameters.WorldHalfSize = 1000;
-			asset->Parameters.Scale = 50.0f;
+			auto &f0 = terrainAsset->Foilage.emplace_back();
+			f0.Mesh = fern;
+			auto fern_assets = mAssetManager.GetAdditionalAssetHandles(fern);
+			for (auto &h : fern_assets)
+			{
+				if (AssetManager::GetAssetType(h).is_derived_from<Material>())
+				{
+					f0.Materials.Add(h);
+				}
+			}
+			f0.Placements = {FTransform{}, FTransform{{0, 20, 0}}};
 
-			TerrainImporter::Import(*asset, "C:\\Users\\dariu\\Documents\\Game\\assets\\textures\\hawaii_height_map.png");
-			AssetSerializer::Export(asset, Project::GetResourceDirectory() / "Terrain.asset");
-			auto terrainID = mAssetManager.RegisterExternalAsset(asset, "Terrain");
-
-			auto terrainMaterial = CreateRef<TerrainMaterial>();
-			auto terrainMaterialID = mAssetManager.RegisterExternalAsset(terrainMaterial, "TerrainMaterial");
-			AssetSerializer::Export(terrainMaterial, Project::GetResourceDirectory() / "TerrainMaterial.asset");
+			terrainAsset->Parameters.Resolution = 512;
+			terrainAsset->Parameters.WorldHalfSize = 1000;
+			terrainAsset->Parameters.Scale = 50.0f;
 
 			auto terrain = mCurrentWorld->CreateGameObject("Terrain");
 			terrain->AddComponent<PhysicsComponent>();
 			auto comp = terrain->AddComponent<TerrainComponent>();
 			comp->SetTerrainAsset(terrainID);
 			comp->SetMaterial(terrainMaterialID);
-
 			auto &t = comp->GetTerrain();
 
 			FShoreParameters shoreParameters{};
@@ -478,10 +509,9 @@ namespace BHive
 			t.GenerateShoreMap(shoreParameters);
 			auto shoreMap = t.GetShoreMap();
 
-			AssetSerializer::Export(shoreMap, Project::GetResourceDirectory() / "ShoreMap.asset");
+			mAssetManager.ExportAsset(shoreMap, "ShoreMap.asset");
 			auto shoreID = mAssetManager.RegisterExternalAsset(shoreMap, "ShoreMap");
 
-			auto oceanMat = CreateRef<OceanMaterial>();
 			oceanMat->SetFlags(EMaterialFlags::DoubleSided);
 			oceanMat->SetSurfaceType(Material::ESurfaceType::Transparent);
 			oceanMat->SetShoreMap(shoreID);
@@ -489,19 +519,10 @@ namespace BHive
 			oceanMat->SetShoreExtent(shoreParameters.Extent);
 			oceanMat->SetWindDirection(glm::vec2(1, 0));
 
-			AssetSerializer::Export(oceanMat, Project::GetResourceDirectory() / "OceanMaterial.asset");
-			auto oceanMatID = mAssetManager.RegisterExternalAsset(oceanMat, "OceanMaterial");
-
 			auto ocean = mCurrentWorld->CreateGameObject("Ocean");
 			auto p = ocean->AddComponent<StaticMeshComponent>();
 			p->SetStaticMesh(sPlaneMeshID);
 			p->SetMaterial(0, oceanMatID);
-		}
-
-		{
-			auto gameObject = mCurrentWorld->CreateGameObject("GameObject3");
-			gameObject->AddComponent<PhysicsComponent>();
-			gameObject->AddComponent<BoxColliderComponent>()->Extents = {50.f, .5f, 50.f};
 		}
 
 		{
@@ -524,5 +545,13 @@ namespace BHive
 			auto sky = mCurrentWorld->CreateGameObject("Sky");
 			mSkyMaterial = sky->AddComponent<SkyComponent>()->GetMaterial();
 		}
+
+		mAssetManager.ExportAsset(sprite, "Sprite.asset");
+		mAssetManager.ExportAsset(oceanMat, "OceanMaterial.asset");
+		mAssetManager.ExportAsset(terrainAsset, "Terrain.asset");
+		mAssetManager.ExportAsset(terrainMaterial, "TerrainMaterial.asset");
+		mAssetManager.ExportAsset(mCurrentWorld, "Island.asset");
+
+		LOG_INFO("Saved Initial World");
 	}
 } // namespace BHive

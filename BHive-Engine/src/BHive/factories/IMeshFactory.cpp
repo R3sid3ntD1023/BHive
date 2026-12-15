@@ -21,14 +21,21 @@ namespace BHive
 		MeshImportResolver resolver(options);
 		auto result = resolver.Resolve(mesh);
 
-		for (auto a : result.Animations)
-			mImportedAssets.emplace_back(a);
+		for (auto t : result.Textures)
+		{
+			mImportedAssets.emplace_back(t);
+		}
 
 		for (auto m : result.Materials.GetAll())
+		{
 			mImportedAssets.emplace_back(m.Get());
+		}
 
 		if (result.Skeleton)
 			mImportedAssets.emplace_back(result.Skeleton);
+
+		for (auto a : result.Animations)
+			mImportedAssets.emplace_back(a);
 
 		return result.Mesh;
 	}

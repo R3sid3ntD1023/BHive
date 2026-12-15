@@ -14,7 +14,7 @@ namespace BHive
 
 		uint8_t GetCategory() const override { return 3; }
 
-		std::string GetDisplayName() const override { return "Audio"; }
+		std::string GetDisplayName() const override { return "Mesh"; }
 
 		std::vector<Ref<Asset>> GetOtherCreatedAssets() override { return mImportedAssets; }
 

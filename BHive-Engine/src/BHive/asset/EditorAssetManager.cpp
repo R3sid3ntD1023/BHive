@@ -4,6 +4,18 @@
 
 namespace BHive
 {
+	namespace
+	{
+		std::filesystem::path NormalizePath(const std::filesystem::path &path)
+		{
+			return std::filesystem::absolute(path).lexically_normal();
+		}
+
+		std::filesystem::path NormalizeAssetPath(const std::filesystem::path &path, const std::filesystem::path &directory)
+		{
+			return NormalizePath(path.is_absolute() ? path : directory / path);
+		}
+	} // namespace
 
 	EditorAssetManager::EditorAssetManager(const std::filesystem::path &directory)
 		: mDirectory(directory)
@@ -33,6 +45,13 @@ namespace BHive
 
 	UUID EditorAssetManager::RegisterExternalAsset(Ref<Asset> asset, const std::string &name)
 	{
+		const auto key = NormalizeAssetPath(GetAssetPath(name), GetDirectory());
+		if (auto it = mPathToHandle.find(key); it != mPathToHandle.end())
+		{
+			if (mAssetRegistry.contains(it->second))
+				return it->second;
+		}
+
 		UUID handle{};
 		FAssetMetaData metadata{};
 		metadata.Handle = handle;
@@ -45,7 +64,7 @@ namespace BHive
 		mLoadedAssets[handle] = asset;
 		asset->mHandle = handle;
 
-		mPathToHandle[GetAssetPath(metadata.Name)] = handle;
+		mPathToHandle[key] = handle;
 		Serialize(metadata);
 
 		return handle;
@@ -71,7 +90,7 @@ namespace BHive
 			{
 				const FAssetMetaData &metadata = GetMetaData(handle);
 
-				auto path = GetAssetPath(metadata.Name);
+				auto path = GetAssetPath(metadata);
 				auto type = metadata.Type;
 				if (auto asset = mAssetSerializer.Import(path, type))
 				{
@@ -105,14 +124,16 @@ namespace BHive
 
 	UUID EditorAssetManager::ImportAsset(const std::filesystem::path &sourcePath)
 	{
+		auto sourceKey = NormalizePath(sourcePath);
 		auto importPath = sourcePath.is_absolute() ? sourcePath : std::filesystem::relative(sourcePath, GetDirectory());
 		auto name = importPath.stem().string();
 		auto ext = importPath.extension().string();
+		auto directory = GetDirectory() / name;
+		auto assetPath = directory / (name + ".asset");
+		auto timeStamp = std::filesystem::last_write_time(sourceKey).time_since_epoch().count();
 
-		if (auto handle = GetHandle(sourcePath))
-		{
-			return handle;
-		}
+		if (mSourcePathToHandle.contains(sourceKey))
+			return mSourcePathToHandle.at(sourceKey);
 
 		auto factory = FactoryRegistry::Get().Find(ext);
 		if (!factory)
@@ -122,42 +143,108 @@ namespace BHive
 		if (!asset)
 			return NullID;
 
-		UUID handle{};
+		uint32_t i = 0;
+		for (auto &asset : factory->GetOtherCreatedAssets())
+		{
+			if (!asset)
+				continue;
 
-		asset->mHandle = handle;
-		auto assetPath = GetAssetPath(name);
+			auto type = asset->get_type();
+			std::string subName = name + "/" + std::format("{}_[{}]_{}", name, type.get_name().data(), i);
+			auto file = GetAssetPath(subName);
 
-		if (!mAssetSerializer.Export(asset, assetPath))
-			return NullID;
+			if (mAssetSerializer.Export(asset, file))
+			{
+				auto h = asset->mHandle = UUID();
 
-		FAssetMetaData metadata{};
-		metadata.Handle = handle;
-		metadata.Type = asset->get_type();
-		metadata.Name = importPath.stem().string();
-		metadata.SourcePath = importPath;
-		metadata.SourceTimeStamp = std::filesystem::last_write_time(sourcePath).time_since_epoch().count();
+				FAssetMetaData metadata{};
+				metadata.Handle = h;
+				metadata.Type = type;
+				metadata.Name = subName;
+				metadata.SourcePath = sourceKey;
+				metadata.SourceTimeStamp = timeStamp;
 
-		mAssetRegistry[handle] = metadata;
-		mLoadedAssets[handle] = asset;
+				mAssetRegistry[h] = metadata;
+				mLoadedAssets[h] = asset;
+				mPathToHandle[NormalizeAssetPath(file, GetDirectory())] = h;
 
-		mPathToHandle[GetAssetPath(metadata.Name)] = handle;
+				Serialize(metadata);
+			}
+			i++;
+		}
 
-		Serialize(metadata);
+		if (mAssetSerializer.Export(asset, GetAssetPath(name + "/" + name)))
+		{
+			auto handle = asset->mHandle = UUID();
 
-		return handle;
+			FAssetMetaData metadata{};
+			metadata.Handle = handle;
+			metadata.Type = asset->get_type();
+			metadata.Name = name + "/" + name;
+			metadata.SourcePath = sourceKey;
+			metadata.SourceTimeStamp = timeStamp;
+
+			mAssetRegistry[handle] = metadata;
+			mLoadedAssets[handle] = asset;
+			mPathToHandle[NormalizeAssetPath(assetPath, GetDirectory())] = handle;
+			mSourcePathToHandle[sourceKey] = handle;
+
+			Serialize(metadata);
+			return handle;
+		}
+
+		return NullID;
+	}
+
+	std::vector<UUID> EditorAssetManager::GetAdditionalAssetHandles(UUID handle) const
+	{
+		std::vector<UUID> handles;
+		auto it = mAssetRegistry.find(handle);
+		if (it == mAssetRegistry.end())
+			return handles;
+
+		for (const auto &[id, metadata] : mAssetRegistry)
+		{
+			auto &parent = GetMetaData(handle);
+			if (metadata.SourcePath == parent.SourcePath && metadata.Handle != handle)
+				handles.push_back(id);
+		}
+
+		return handles;
+	}
+
+	void EditorAssetManager::ExportAsset(Ref<Asset> asset, const std::string &filename)
+	{
+		auto path = GetDirectory() / filename;
+		if (AssetSerializer::Export(asset, path))
+			LOG_INFO("EditorAssetManager - Exported Asset {}", path);
 	}
 
 	void EditorAssetManager::ReimportAsset(UUID handle)
 	{
 		auto &metaData = GetMetaData(handle);
 		auto factory = FactoryRegistry::Get().Find(metaData.Type);
+		if (!factory)
+			return;
+
 		auto asset = factory->Import(metaData.SourcePath);
 
-		if (mAssetSerializer.Export(asset, GetMetaDataPath(metaData)))
+		if (mAssetSerializer.Export(asset, GetAssetPath(metaData)))
 		{
 			auto currentTimestamp = std::filesystem::last_write_time(metaData.SourcePath).time_since_epoch().count();
 			metaData.SourceTimeStamp = currentTimestamp;
 			Serialize(metaData);
+		}
+
+		for (auto &a : factory->GetOtherCreatedAssets())
+		{
+			std::filesystem::path subName = metaData.Name + "_" + a->get_type().get_name() + ".asset";
+			auto meta = GetMetaData(subName);
+
+			if (mAssetSerializer.Export(a, GetAssetPath(meta.Name)))
+			{
+				Serialize(meta);
+			}
 		}
 	}
 
@@ -167,10 +254,13 @@ namespace BHive
 		{
 			auto &metaData = GetMetaData(handle);
 			auto metaPath = GetMetaDataPath(metaData);
-			auto assetPath = GetAssetPath(metaData.Name);
+			auto assetPath = GetAssetPath(metaData);
 
 			if (std::filesystem::remove(metaPath) && std::filesystem::remove(assetPath))
 			{
+				if (!metaData.SourcePath.empty())
+					mSourcePathToHandle.erase(NormalizePath(metaData.SourcePath));
+				mPathToHandle.erase(NormalizeAssetPath(assetPath, GetDirectory()));
 				mAssetRegistry.erase(handle);
 
 				return true;
@@ -234,7 +324,8 @@ namespace BHive
 	{
 		static FAssetMetaData sNullMetaData;
 
-		if (mPathToHandle.contains(file); auto handle = mPathToHandle.at(file))
+		auto key = NormalizeAssetPath(file, GetDirectory());
+		if (mPathToHandle.contains(key); auto handle = mPathToHandle.at(key))
 		{
 			return mAssetRegistry.at(handle);
 		}
@@ -246,7 +337,8 @@ namespace BHive
 	{
 		static FAssetMetaData sNullMetaData;
 
-		if (mPathToHandle.contains(file); auto handle = mPathToHandle.at(file))
+		auto key = NormalizeAssetPath(file, GetDirectory());
+		if (mPathToHandle.contains(key); auto handle = mPathToHandle.at(key))
 		{
 			return mAssetRegistry.at(handle);
 		}
@@ -256,9 +348,10 @@ namespace BHive
 
 	UUID EditorAssetManager::GetHandle(const std::filesystem::path &file) const
 	{
-		if (mPathToHandle.contains(file))
+		auto key = NormalizeAssetPath(file, GetDirectory());
+		if (mPathToHandle.contains(key))
 		{
-			return mPathToHandle.at(file);
+			return mPathToHandle.at(key);
 		}
 
 		return NullID;
@@ -266,26 +359,26 @@ namespace BHive
 
 	const std::filesystem::path &EditorAssetManager::GetFilePath(UUID handle) const
 	{
-		return GetAssetPath(GetMetaData(handle).Name);
+		return GetAssetPath(GetMetaData(handle));
 	}
 
 	void EditorAssetManager::Serialize(const FAssetMetaData &metaData) const
 	{
 		try
 		{
-			auto directory = GetDirectory();
-			if (!std::filesystem::exists(directory))
-			{
-				std::filesystem::create_directory(directory);
-			}
-
-			auto filename = metaData.Name + ".meta";
-			std::ofstream out(directory / filename, std::ios::out);
+			auto path = GetMetaDataPath(metaData);
+			std::filesystem::create_directories(path.parent_path());
+			std::ofstream out(path, std::ios::out);
 			if (!out)
 				return;
 
-			cereal::JSONOutputArchive ar(out);
-			ar(MAKE_NVP("MetaData", metaData));
+			{
+				cereal::JSONOutputArchive ar(out);
+				ar(MAKE_NVP("MetaData", metaData));
+			}
+			out.close();
+			if (!out)
+				return;
 		}
 		catch (std::exception &e)
 		{
@@ -297,6 +390,7 @@ namespace BHive
 	{
 		mAssetRegistry.clear();
 		mPathToHandle.clear();
+		mSourcePathToHandle.clear();
 
 		auto directory = GetDirectory();
 		if (!std::filesystem::exists(directory))
@@ -320,16 +414,27 @@ namespace BHive
 
 				if (!metaData.SourcePath.empty())
 				{
-					auto path = GetDirectory() / metaData.SourcePath;
-					if (!std::filesystem::exists(path))
+					auto sourcePath = metaData.SourcePath.is_absolute() ? metaData.SourcePath : GetDirectory() / metaData.SourcePath;
+					sourcePath = NormalizePath(sourcePath);
+					if (!std::filesystem::exists(sourcePath))
 					{
-						LOG_WARN("EditorAssetManager::Deserialize() Source file {} does not exist for asset {}", path.string(), metaData.Handle.ToString());
+						LOG_WARN("EditorAssetManager::Deserialize() Source file {} does not exist for asset {}", sourcePath.string(), metaData.Handle.ToString());
 						continue;
 					}
+
+					metaData.SourcePath = sourcePath;
 				}
 
 				mAssetRegistry.emplace(metaData.Handle, metaData);
-				mPathToHandle.emplace(metaData.SourcePath, metaData.Handle);
+				if (!metaData.SourcePath.empty())
+					mSourcePathToHandle.emplace(metaData.SourcePath, metaData.Handle);
+
+				auto assetPath = path;
+				assetPath.replace_extension(".asset");
+				if (!std::filesystem::exists(assetPath) && !metaData.SourcePath.empty() && std::filesystem::path(metaData.Name).parent_path().empty())
+					assetPath = GetDirectory() / metaData.Name / (metaData.Name + ".asset");
+
+				mPathToHandle.emplace(NormalizeAssetPath(assetPath, GetDirectory()), metaData.Handle);
 			}
 			catch (std::exception &e)
 			{
@@ -367,9 +472,20 @@ namespace BHive
 		return GetDirectory() / (name + ".asset");
 	}
 
+	std::filesystem::path EditorAssetManager::GetAssetPath(const FAssetMetaData &metaData) const
+	{
+		auto name = std::filesystem::path(metaData.Name);
+		if (!metaData.SourcePath.empty() && name.parent_path().empty())
+			return GetDirectory() / name / (name.filename().string() + ".asset");
+
+		return GetAssetPath(metaData.Name);
+	}
+
 	std::filesystem::path BHive::EditorAssetManager::GetMetaDataPath(const FAssetMetaData &metaData) const
 	{
-		return GetDirectory() / (metaData.Name + ".meta");
+		auto path = GetAssetPath(metaData);
+		path.replace_extension(".meta");
+		return path;
 	}
 
 } // namespace BHive

@@ -97,7 +97,7 @@ namespace BHive
 		if (mOptions.ImportMaterials)
 		{
 
-			ResolveMaterials(decodedMesh.Materials, result.Materials, decodedMesh.Path);
+			ResolveMaterials(decodedMesh.Materials, result, decodedMesh.Path);
 		}
 
 		return result;
@@ -115,7 +115,7 @@ namespace BHive
 		return resolvedAnimations;
 	}
 
-	void MeshImportResolver::ResolveMaterials(const std::vector<DecodedMaterial> &materials, MaterialTable &material_table, const std::filesystem::path &assetPath)
+	void MeshImportResolver::ResolveMaterials(const std::vector<DecodedMaterial> &materials, Result &result, const std::filesystem::path &assetPath)
 	{
 		TextureResolver resolver{};
 
@@ -126,7 +126,7 @@ namespace BHive
 			AssetHandle<Material> overrideHandle = mOptions.OverrideMaterials.Get(i);
 			if (overrideHandle)
 			{
-				material_table.Set((uint32_t)i, overrideHandle);
+				result.Materials.Set((uint32_t)i, overrideHandle);
 				continue;
 			}
 
@@ -140,15 +140,14 @@ namespace BHive
 			{
 				auto &textureData = textures[texIdx];
 
-				auto textureHandle = resolver.Resolve(textureData, assetPath.parent_path());
-
-				if (textureHandle)
+				if (auto textureHandle = resolver.Resolve(textureData, assetPath.parent_path()))
 				{
 					materialHandle->SetTextureFromType(textureData.Type, textureHandle);
+					result.Textures.emplace_back(textureHandle);
 				}
 			}
 
-			material_table.Set((uint32_t)i, materialHandle);
+			result.Materials.Set((uint32_t)i, materialHandle);
 		}
 	}
 

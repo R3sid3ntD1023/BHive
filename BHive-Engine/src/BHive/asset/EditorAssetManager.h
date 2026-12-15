@@ -32,6 +32,10 @@ namespace BHive
 
 		UUID ImportAsset(const std::filesystem::path &sourcePath);
 
+		std::vector<UUID> GetAdditionalAssetHandles(UUID handle) const;
+
+		void ExportAsset(Ref<Asset> asset, const std::string &filename);
+
 		void ReimportAsset(UUID handle);
 
 		bool RemoveAsset(UUID handle);
@@ -65,6 +69,7 @@ namespace BHive
 		std::filesystem::path GetDirectory() const;
 
 		std::filesystem::path GetAssetPath(const std::string &name) const;
+		std::filesystem::path GetAssetPath(const FAssetMetaData &metaData) const;
 
 		std::filesystem::path GetMetaDataPath(const FAssetMetaData &metaData) const;
 
@@ -72,6 +77,7 @@ namespace BHive
 		AssetRegistry mAssetRegistry;
 
 		PathUUIDMap mPathToHandle;
+		PathUUIDMap mSourcePathToHandle;
 
 		AssetMap mLoadedAssets;
 

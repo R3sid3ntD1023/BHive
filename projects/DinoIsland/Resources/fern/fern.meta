@@ -1,8 +1,8 @@
 {
     "MetaData": {
-        "Handle": "15ad70a7-ad1b-4b6a-bdd6-494fdf3f61d1",
+        "Handle": "3e9109b0-8519-467e-b652-54a58deb0e61",
         "Type": "StaticMesh",
-        "Name": "fern",
+        "Name": "fern/fern",
         "SourcePath": "C:\\Users\\dariu\\Documents\\Game\\assets\\models\\fern.glb",
         "SourceTimeStamp": 134365568020861861
     }

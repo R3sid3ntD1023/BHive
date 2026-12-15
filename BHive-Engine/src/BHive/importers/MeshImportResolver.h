@@ -38,11 +38,10 @@ namespace BHive
 	class BHIVE_API MeshImportResolver
 	{
 	public:
-		using AdditionalAssets = std::vector<ResourceHandle>;
-
 		struct Result
 		{
 			Ref<BaseMesh> Mesh;
+			std::vector<Ref<Texture>> Textures;
 			MaterialTable Materials;
 			Ref<Skeleton> Skeleton;
 			std::vector<Ref<SkeletalAnimation>> Animations;
@@ -55,17 +54,14 @@ namespace BHive
 
 		void SetOptions(const FMeshImportOptions &options) { mOptions = options; };
 
-		const AdditionalAssets &GetAdditonalAssets() const { return mAdditionalAssets; }
-
 	private:
 		std::vector<Ref<SkeletalAnimation>> ResolveAnimations(const std::vector<DecodedAnimation> &animations);
 
-		void ResolveMaterials(const std::vector<DecodedMaterial> &materials, MaterialTable &material_table, const std::filesystem::path &assetPath);
+		void ResolveMaterials(const std::vector<DecodedMaterial> &materials, Result &result, const std::filesystem::path &assetPath);
 		Ref<Material> GetMaterialFromShadingMode(EMaterialShadingMode mode);
 
 	private:
 		FMeshImportOptions mOptions;
-		AdditionalAssets mAdditionalAssets;
 	};
 
 } // namespace BHive

@@ -119,6 +119,8 @@ namespace BHive
 	ContextHandle FRenderQueue::AddMesh(const FMeshSubmissionRequest &request)
 	{
 		auto mesh = request.Mesh;
+		if (!mesh)
+			return {};
 
 		auto ctxIndex = AddSubmissionContext();
 		auto &ctx = Contexts.at(ctxIndex);
@@ -143,14 +145,20 @@ namespace BHive
 			auto materialRef = material.Get();
 			if (!materialRef)
 			{
-				if (material.GetID().IsValid())
+				if (material.IsValid())
 				{
 					const auto typeName = AssetManager::GetAssetType(material.GetID()).get_name().to_string();
-					LOG_ERROR("Material handle {} (type '{}') failed to resolve for entity {} at index {}", material.GetID().ToString(), typeName, request.EntityID, s.MaterialIndex);
+					LOG_ERROR(
+						"RenderQueue - Material handle {} (type '{}') failed to resolve for entity {} at index {}",
+						material.GetID().ToString(),
+						typeName,
+						request.EntityID,
+						s.MaterialIndex
+					);
 				}
 				else
 				{
-					LOG_WARN("No material assigned at index {} for entity {}", s.MaterialIndex, request.EntityID);
+					LOG_WARN("RenderQueue - No material assigned at index {} for entity {}", s.MaterialIndex, request.EntityID);
 				}
 				continue;
 			}
