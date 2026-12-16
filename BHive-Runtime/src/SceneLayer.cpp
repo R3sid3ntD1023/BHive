@@ -1,6 +1,6 @@
 #include "SceneLayer.h"
 
-#include "Inspect.h"
+#include "inspectors/Inspect.h"
 #include "core/Application.h"
 #include "core/FPSCounter.h"
 #include "core/WindowInput.h"
@@ -78,7 +78,7 @@ namespace BHive
 			planeMat->SetFlags(StandardMaterial::EFlags::ReceiveShadows);
 
 			mMarioTex = CreateRef<Texture2D>(decodedMario.Size, decodedMario.CreateInfo, decodedMario.Data);
-			transparentMat->SetSurfaceType(Material::ESurfaceType::Transparent);
+			transparentMat->SetSurfaceType(ESurfaceType::Transparent);
 			transparentMat->SetTexture("DiffuseMap", {mMarioTex});
 
 			sphereMat->SetAlbedo({0.5f, 0.5f, 0.5f, 1.0f});

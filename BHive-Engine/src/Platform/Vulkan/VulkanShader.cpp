@@ -28,7 +28,6 @@ namespace BHive
 		if (mBindPoint == vk::PipelineBindPoint::eGraphics)
 		{
 			cmd.bindShadersEXT(vk::ShaderStageFlagBits::eVertex, GetShaderOrNull(vk::ShaderStageFlagBits::eVertex));
-			cmd.bindShadersEXT(vk::ShaderStageFlagBits::eGeometry, GetShaderOrNull(vk::ShaderStageFlagBits::eGeometry));
 			cmd.bindShadersEXT(vk::ShaderStageFlagBits::eFragment, GetShaderOrNull(vk::ShaderStageFlagBits::eFragment));
 		}
 		else if (mBindPoint == vk::PipelineBindPoint::eCompute)

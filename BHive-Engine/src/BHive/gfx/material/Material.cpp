@@ -27,9 +27,9 @@ namespace BHive
 		return *this;
 	}
 
-	void Material::SetTextureAsset(const std::string &name, AssetHandle<Texture> texture)
+	void Material::SetTextureAsset(const std::string &name, AssetHandle<Texture2D> texture)
 	{
-		mTextureHandles[name] = texture;
+		mTextures[name] = texture;
 		SetTexture(name, TextureBinding{texture.Get()});
 	}
 
@@ -80,31 +80,31 @@ namespace BHive
 	void Material::Serialize(Ar &ar)
 	{
 		Asset::SerializeBase(ar);
-		ar(MAKE_NVP("ShaderName", mShaderProgramName), MAKE_NVP("SurfaceType", mSurfaceType), MAKE_NVP("Textures", mTextureHandles), MAKE_NVP("Flags", mFlags));
+		ar(MAKE_NVP("ShaderName", mShaderProgramName), MAKE_NVP("SurfaceType", mSurfaceType), MAKE_NVP("Textures", mTextures), MAKE_NVP("Flags", mFlags));
 		if constexpr (Ar::is_loading::value)
 		{
 			mBackendMaterial = MaterialBackend(mShaderProgramName);
-			for (const auto &[name, texture] : mTextureHandles)
-				SetTexture(name, TextureBinding{texture.Get()});
+			for (const auto &[name, t] : mTextures)
+				SetTexture(name, TextureBinding{t.Get()});
 		}
 	}
 
-	REFLECT(TextureBinding)
+	REFLECT(ESurfaceType)
 	{
-		BEGIN_REFLECT(TextureBinding)
-		REFLECT_PROPERTY("Texture", Texture)
-		REFLECT_PROPERTY("MipLevel", BaseMipLevel)
-		REFLECT_PROPERTY("ArrayLayer", BaseArrayLayer);
+		BEGIN_REFLECT(ESurfaceType, "SurfaceType");
+		BEGIN_REFLECT_ENUM(ESurfaceType, "SurfaceType")(ENUM_VALUE(Opaque), ENUM_VALUE(Transparent), ENUM_VALUE(Additive));
 	}
 
-	REFLECT(MaterialParam)
+	REFLECT(EMaterialFlags)
 	{
-		BEGIN_REFLECT(MaterialParam);
+		BEGIN_REFLECT(EMaterialFlags, "MaterialFlags")(META_DATA(EPropertyFlags_BitFlags, true));
+		BEGIN_REFLECT_ENUM(EMaterialFlags, "MaterialFlags")(ENUM_VALUE(None), ENUM_VALUE(DoubleSided));
 	}
 
 	REFLECT(Material)
 	{
-		BEGIN_REFLECT(Material);
+		BEGIN_REFLECT(Material)
+		REFLECT_PROPERTY(mShaderProgramName) REFLECT_PROPERTY(mSurfaceType) REFLECT_PROPERTY(mFlags) REFLECT_PROPERTY(mTextures);
 
 		rttr::type::register_wrapper_converter_for_base_classes<Ref<Material>>();
 	}

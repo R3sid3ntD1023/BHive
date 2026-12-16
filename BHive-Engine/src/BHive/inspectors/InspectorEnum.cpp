@@ -4,20 +4,23 @@
 
 namespace BHive
 {
+	using EnumNames = std::unordered_map<int, std::string>;
 
-	Inspector_Enum::EnumNames &Inspector_Enum::GetEnumNameValues(const rttr::enumeration &enumeration)
+	EnumNames GetEnumNameValues(const rttr::enumeration &enumeration)
 	{
-		auto enum_id = enumeration.get_type().get_id();
-		if (mEnumNameCache.contains(enum_id))
-			return mEnumNameCache.at(enum_id);
+		static std::unordered_map<std::string, EnumNames> cache;
+
+		auto type = enumeration.get_name().data();
+		if (cache.contains(type))
+			return cache.at(type);
 
 		for (auto &name : enumeration.get_names())
 		{
-			auto value = enumeration.name_to_value(name).to_int();
-			mEnumNameCache[enum_id].emplace(value, name.data());
+			auto value = enumeration.name_to_value(name).to_uint8();
+			cache[type].emplace(value, name.data());
 		}
 
-		return mEnumNameCache[enum_id];
+		return cache[type];
 	}
 
 	bool Inspector_Enum::inspect(const rttr::variant &owner, rttr::variant &var, const MetaGetter &GetMetaData, const bool is_read_only)
@@ -25,14 +28,15 @@ namespace BHive
 		auto type = var.get_type();
 		auto data = var.to_int();
 		auto enumeration = type.get_enumeration();
-		auto &enumeration_names = GetEnumNameValues(enumeration);
+		auto names = GetEnumNameValues(enumeration);
 
-		std::string display_name = enumeration_names.at(data);
+		if (!names.contains(data))
+		{
+			ImGui::Text("%d", data);
+			return false;
+		}
 
-		bool changed = false;
-
-		if (display_name.empty())
-			display_name = "None";
+		std::string display_name = names.at(data);
 
 		if (is_read_only)
 		{
@@ -40,16 +44,36 @@ namespace BHive
 			return false;
 		}
 
+		bool changed = false;
+		auto bitflags = type.get_metadata(EPropertyFlags_BitFlags);
+		auto as_bits = bitflags ? bitflags.to_bool() : false;
+
+		if (as_bits)
+		{
+			for (auto &[value, name] : names)
+			{
+				bool has_flag = (data & value) != 0;
+				if (has_flag)
+					display_name += "|" + name;
+			}
+		}
+
 		if (ImGui::BeginCombo("##", display_name.c_str()))
 		{
-
-			for (auto &[value, name] : enumeration_names)
+			for (auto &[value, name] : names)
 			{
-				if (ImGui::Selectable(name.c_str(), value == data))
-				{
 
-					data = value;
-					changed |= true;
+				if (as_bits)
+				{
+					changed |= ImGui::CheckboxFlags(name.c_str(), &data, value);
+				}
+				else
+				{
+					if (ImGui::Selectable(name.c_str(), value == data))
+					{
+						data = value;
+						changed |= true;
+					}
 				}
 			}
 
@@ -71,7 +95,7 @@ namespace BHive
 	{
 		auto data = &var.get_value<TEnumAsByteBase>();
 		auto enumeration = data->GetEnumeration();
-		auto &name_value = GetEnumNameValues(enumeration);
+		auto name_value = GetEnumNameValues(enumeration);
 		std::string display_name = "";
 		auto current_value = data->Get();
 

@@ -2,7 +2,14 @@
 
 namespace BHive
 {
-	enum class EMaterialTextureType
+	enum class ESurfaceType : uint8_t
+	{
+		Opaque,
+		Transparent,
+		Additive
+	};
+
+	enum class EMaterialTextureType : uint8_t
 	{
 		Unknown,
 		Albedo,
@@ -17,7 +24,7 @@ namespace BHive
 		Height
 	};
 
-	enum class EMaterialShadingMode
+	enum class EMaterialShadingMode : uint8_t
 	{
 		Lambert,
 		Standard

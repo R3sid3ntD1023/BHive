@@ -2,7 +2,6 @@
 #include "RuntimeLayer.h"
 #include "SceneLayer.h"
 #include "WorldLayer.h"
-#include "InspectorCore.h"
 
 namespace BHive
 {
@@ -18,12 +17,7 @@ namespace BHive
 			//   PushLayer<RuntimeLayer>();
 		}
 
-		void OnPostInitialize() override
-		{
-			Application::OnPostInitialize();
-
-			inspectors::SetImGuiContext(GetImGuiLayer()->GetContext());
-		}
+		void OnPostInitialize() override { Application::OnPostInitialize(); }
 	};
 
 	Application *CreateApplication(const FCommandLine &cmd)

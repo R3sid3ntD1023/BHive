@@ -1,6 +1,6 @@
 #pragma once
 
-#include "InspectorAsset.h"
+#include "../InspectorAsset.h"
 #include "audio/AudioSource.h"
 #include "gfx/Texture.h"
 #include "gfx/material/Material.h"
@@ -20,7 +20,6 @@ namespace BHive
 	REFLECT_EXTERN(Inspector_Asset<Material>)
 	REFLECT_EXTERN(Inspector_Asset<StaticMesh>)
 	REFLECT_EXTERN(Inspector_Asset<SkeletalMesh>)
-	REFLECT_EXTERN(Inspector_Asset<Texture>)
 	REFLECT_EXTERN(Inspector_Asset<Texture2D>)
 	REFLECT_EXTERN(Inspector_Asset<AudioSource>)
 	REFLECT_EXTERN(Inspector_Asset<World>)

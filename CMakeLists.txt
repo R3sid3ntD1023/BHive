@@ -22,7 +22,6 @@ set(BHIVE_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 set(CMAKE_INSTALL_PREFIX "${BHIVE_ROOT_DIR}/install")
 
 add_subdirectory(BHive-Engine)
-add_subdirectory(BHive-Inspectors)
 add_subdirectory(BHive-Editor)
 add_subdirectory(BHive-Runtime)
 add_subdirectory(AssetConverter)

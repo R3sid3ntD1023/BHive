@@ -20,7 +20,7 @@
 #include "gfx/renderers/postprocess/BloomMaterial.h"
 #include "gfx/renderers/postprocess/ColorGradingMaterial.h"
 
-#include <Inspect.h>
+#include "inspectors/Inspect.h"
 #include "audio/AudioContext.h"
 #include "core/subsystem/SubSystem.h"
 
@@ -49,6 +49,7 @@ namespace BHive
 	UUID sMaterialID("00000000-0000-0000-0000-000000000002");
 	UUID sPlaneMeshID("00000000-0000-0000-0000-000000000003");
 	OceanModifier modifier;
+	MaterialTable sFernMaterials;
 
 	void WorldLayer::OnAttach(Application &app)
 	{
@@ -255,7 +256,7 @@ namespace BHive
 			static ContextHandle handle{};
 			static Ref<Material> mat = CreateRef<Material>("NavMesh.glsl");
 
-			mat->SetSurfaceType(Material::ESurfaceType::Transparent);
+			mat->SetSurfaceType(ESurfaceType::Transparent);
 			static int mode = 0;
 			static float alpha = .5f;
 
@@ -338,6 +339,14 @@ namespace BHive
 
 				auto str = std::format("Name: {} \n\r Handle: {} \r\n SourcePath: {} \r\n TimeStamp: {} \r\n Type: {} \r\n", n, h, p, st, t.data());
 				ImGui::Text(str.c_str());
+			}
+
+			for (auto mat : sFernMaterials.GetAll())
+			{
+				auto &metaData = mAssetManager.GetMetaData(mat.GetID());
+				auto asset = mAssetManager.GetAsset(mat.GetID());
+				if (Inspect::get().inspect(metaData.Name, asset))
+					mAssetManager.ExportAsset(asset, metaData.Name + ".asset");
 			}
 		}
 
@@ -492,6 +501,7 @@ namespace BHive
 				}
 			}
 			f0.Placements = {FTransform{}, FTransform{{0, 20, 0}}};
+			sFernMaterials = f0.Materials;
 
 			terrainAsset->Parameters.Resolution = 512;
 			terrainAsset->Parameters.WorldHalfSize = 1000;
@@ -513,7 +523,7 @@ namespace BHive
 			auto shoreID = mAssetManager.RegisterExternalAsset(shoreMap, "ShoreMap");
 
 			oceanMat->SetFlags(EMaterialFlags::DoubleSided);
-			oceanMat->SetSurfaceType(Material::ESurfaceType::Transparent);
+			oceanMat->SetSurfaceType(ESurfaceType::Transparent);
 			oceanMat->SetShoreMap(shoreID);
 			oceanMat->SetCenter(shoreParameters.Center);
 			oceanMat->SetShoreExtent(shoreParameters.Extent);

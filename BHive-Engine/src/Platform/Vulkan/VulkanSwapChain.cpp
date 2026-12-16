@@ -56,30 +56,20 @@ namespace BHive
 	}
 
 	void VulkanSwapChain::BeginRendering(
-		vk::CommandBuffer cmd,
-		uint32_t imageIndex,
-		vk::ClearColorValue colorValue,
-		vk::ClearDepthStencilValue depthValue,
-		vk::AttachmentLoadOp colorLoadOp)
+		vk::CommandBuffer cmd, uint32_t imageIndex, vk::ClearColorValue colorValue, vk::ClearDepthStencilValue depthValue, vk::AttachmentLoadOp colorLoadOp
+	)
 	{
 		auto &image = mImages.at(imageIndex);
 		auto &depth = mDepthImage;
 
 		// Color: Undefined/ShaderRead/etc → ColorAttachment
-		image.Transition(cmd, ImageState::ColorAttachment());
+		image.Transition(cmd, ImageState::ColorAttachmentReadWrite());
 
 		// Depth: Undefined/ShaderRead/etc → DepthStencilAttachment
 		depth.Transition(cmd, ImageState::DepthStencilAttachment());
 
 		vk::RenderingAttachmentInfo attachmentInfo(
-			image.GetView(0, 0),
-			vk::ImageLayout::eColorAttachmentOptimal,
-			{},
-			{},
-			vk::ImageLayout::eUndefined,
-			colorLoadOp,
-			vk::AttachmentStoreOp::eStore,
-			colorValue
+			image.GetView(0, 0), vk::ImageLayout::eColorAttachmentOptimal, {}, {}, vk::ImageLayout::eUndefined, colorLoadOp, vk::AttachmentStoreOp::eStore, colorValue
 		);
 
 		vk::RenderingAttachmentInfo depth_attachment_info(

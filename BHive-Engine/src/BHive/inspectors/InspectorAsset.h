@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Inspector.h"
+#include "asset/AssetHandle.h"
 
 namespace BHive
 {
@@ -16,4 +17,4 @@ namespace BHive
 
 #include "InspectorAsset.inl"
 
-#define REFLECT_ASSET_INSPECTOR(cls) REFLECT_INSPECTOR(Inspector_Asset<cls>, Ref<cls>)
+#define REFLECT_ASSET_INSPECTOR(cls) REFLECT_INSPECTOR(Inspector_Asset<cls>, AssetHandle<cls>)

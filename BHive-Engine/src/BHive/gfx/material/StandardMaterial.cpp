@@ -21,6 +21,13 @@ namespace BHive
 		SetTexture("EmissionMap", {});
 		SetTexture("NormalMap", {});
 		SetTexture("OpacityMap", {});
+
+		mTextures.emplace("DiffuseMap", NullID);
+		mTextures.emplace("MetalnessMap", NullID);
+		mTextures.emplace("RoughnessMap", NullID);
+		mTextures.emplace("EmissionMap", NullID);
+		mTextures.emplace("NormalMap", NullID);
+		mTextures.emplace("OpacityMap", NullID);
 	}
 
 	void StandardMaterial::SetAlbedo(FColor color)

@@ -1,10 +1,10 @@
 uint instanceOffset = 0;
 #ifdef BHIVE_OPENGL
-instanceOffset = uint(gl_InstanceIndex);
+instanceOffset = uint(gl_InstanceIndex) - uint(gl_BaseInstance);
 #else
-instanceOffset = uint(gl_InstanceIndex);
+instanceOffset = uint(gl_InstanceIndex) - uint(gl_BaseInstance);
 #endif
-uint visibleIndex = uint(gl_BaseInstance) + (instanceOffset - 1);
+uint visibleIndex = uint(gl_BaseInstance) + (instanceOffset);
 uint instanceID = visibleIndices[visibleIndex];
 ObjectData object = objects[instanceID];
 

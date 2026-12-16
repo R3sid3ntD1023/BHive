@@ -42,7 +42,7 @@ namespace BHive
 			break;
 		}
 
-		if (messageSeverity >= vk::DebugUtilsMessageSeverityFlagBitsEXT::eError || messageType == vk::DebugUtilsMessageTypeFlagBitsEXT::eValidation)
+		if (messageSeverity >= vk::DebugUtilsMessageSeverityFlagBitsEXT::eError)
 		{
 			ASSERT(false)
 		}
@@ -56,7 +56,7 @@ namespace BHive
 		{
 
 			vk::PhysicalDeviceFeatures features{};
-			features.setFillModeNonSolid(true).setWideLines(true).setMultiDrawIndirect(true).setDrawIndirectFirstInstance(true).setGeometryShader(true).setImageCubeArray(true);
+			features.setFillModeNonSolid(true).setWideLines(true).setMultiDrawIndirect(true).setDrawIndirectFirstInstance(true).setImageCubeArray(true);
 
 			vk::StructureChain<
 				vk::PhysicalDeviceFeatures2,

@@ -31,7 +31,7 @@ namespace BHive
 		template <typename Ar>
 		void Serialize(Ar &ar)
 		{
-			ar(Data, Size);
+			ar(MAKE_NVP(Data), MAKE_NVP(Size));
 		}
 	};
 

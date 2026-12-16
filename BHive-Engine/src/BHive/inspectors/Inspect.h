@@ -1,6 +1,5 @@
 #pragma once
 
-#include "InspectorCore.h"
 #include "core/subsystem/SubSystem.h"
 #include "Inspector.h"
 #include "undoredo/Commands.h"

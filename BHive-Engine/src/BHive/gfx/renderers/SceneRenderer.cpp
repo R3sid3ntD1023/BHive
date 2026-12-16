@@ -51,7 +51,9 @@ namespace BHive
 			const std::string indirectDataName = std::string("Scene ") + batchName + " indirect commands";
 			const std::string visibleDataName = std::string("Scene ") + batchName + " visibility";
 			mInstanceDataBuffer[i] = BufferFactory::Create(OBJECT_BUFFER_SIZE, EBufferType::StorageBuffer, EBufferLifetime::Dynamic, nullptr, instanceDataName.c_str());
-			mIndirectDrawBuffer[i] = BufferFactory::Create(DRAWCOMMAND_BUFFER_SIZE, EBufferType::StorageBuffer | EBufferType::IndirectBuffer, EBufferLifetime::Dynamic, nullptr, indirectDataName.c_str());
+			mIndirectDrawBuffer[i] = BufferFactory::Create(
+				DRAWCOMMAND_BUFFER_SIZE, EBufferType::StorageBuffer | EBufferType::IndirectBuffer, EBufferLifetime::Dynamic, nullptr, indirectDataName.c_str()
+			);
 			mVisibleBuffer[i] = BufferFactory::Create(VISIBILITY_BUFFER_SIZE, EBufferType::StorageBuffer, EBufferLifetime::Dynamic, nullptr, visibleDataName.c_str());
 			mInstanceDataBufferCapacity[i] = OBJECT_BUFFER_SIZE;
 			mIndirectDrawBufferCapacity[i] = DRAWCOMMAND_BUFFER_SIZE;
@@ -352,6 +354,12 @@ namespace BHive
 	{
 		if (outHandle.ContextIndex != -1)
 			return;
+
+		if (!info.Mesh)
+		{
+			LOG_ERROR("SceneRenderer : SubmitMesh() Null Mesh ");
+			return;
+		}
 
 		outHandle = mRenderQueue->AddMesh(info);
 

@@ -91,6 +91,7 @@ namespace BHive
 
 				for (auto foilage : mTerrainAsset->Foilage)
 				{
+
 					FMeshSubmissionRequest f{};
 					f.Mesh = foilage.Mesh.Get();
 					f.Materials = foilage.Materials;

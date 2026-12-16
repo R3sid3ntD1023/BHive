@@ -16,7 +16,8 @@
 #define REFECT_PROPERTY_NO_NAME_IMPL(member) REFLECT_PROPERTY_IMPL(#member, member)
 
 #define GET_REFLECT_PROPERTY_MACRO_NAME(arg0, arg1, arg2, macro, ...) macro
-#define GET_REFLECT_PROPERTY_MACRO(...) EXPAND(GET_REFLECT_PROPERTY_MACRO_NAME(__VA_ARGS__, REFLECT_PROPERTY_GETTER_SETTER_IMPL, REFLECT_PROPERTY_IMPL, REFECT_PROPERTY_NO_NAME_IMPL))
+#define GET_REFLECT_PROPERTY_MACRO(...) \
+	EXPAND(GET_REFLECT_PROPERTY_MACRO_NAME(__VA_ARGS__, REFLECT_PROPERTY_GETTER_SETTER_IMPL, REFLECT_PROPERTY_IMPL, REFECT_PROPERTY_NO_NAME_IMPL))
 
 #define REFLECT_PROPERTY(...) EXPAND(GET_REFLECT_PROPERTY_MACRO(__VA_ARGS__)(__VA_ARGS__))
 #define REFLECT_PROPERTY_READ_ONLY(name, member) .property_readonly(name, &T::##member)
@@ -59,7 +60,7 @@
 
 #define BEGIN_REFLECT_IMPL(cls, name) \
 	using T = cls;                    \
-	auto factory = rttr::registration::class_<cls>(name)
+	rttr::registration::class_<cls>(name)
 
 #define BEGIN_REFLECT_WITH_NAME(cls, name) BEGIN_REFLECT_IMPL(cls, name)
 #define BEGIN_REFLECT_NO_NAME(cls) BEGIN_REFLECT_IMPL(cls, #cls)
