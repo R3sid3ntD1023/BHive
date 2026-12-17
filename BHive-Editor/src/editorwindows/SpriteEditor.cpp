@@ -1,5 +1,6 @@
 #include "asset/EditorAssetManager.h"
 #include "gfx/Texture.h"
+#include "gfx/imgui/IImGuiProvider.h"
 #include "SpriteEditor.h"
 
 namespace BHive
@@ -21,7 +22,7 @@ namespace BHive
 				{
 					auto max_size = ImGui::GetContentRegionAvail().y;
 					auto texture_size = ImVec2{max_size, max_size / texture->GetAspectRatio()};
-					ImGui::Image((ImTextureID)(uint64_t)(uint32_t)*texture, texture_size, {min.x, max.y}, {max.x, min.y});
+					ImGui::Image((ImTextureID)IImGuiTextureProvider::GetID(*texture.Get()), texture_size, {min.x, max.y}, {max.x, min.y});
 				}
 			}
 
@@ -33,7 +34,7 @@ namespace BHive
 				{
 					auto size = ImGui::GetContentRegionAvail();
 
-					ImGui::Image((ImTextureID)(uint64_t)(uint32_t)*texture, {size.x, size.y}, {0, 1}, {1, 0});
+					ImGui::Image((ImTextureID)IImGuiTextureProvider::GetID(*texture.Get()), {size.x, size.y}, {0, 1}, {1, 0});
 					auto item_pos = ImGui::GetItemRectMin();
 
 					ImGui::SetCursorScreenPos(item_pos);

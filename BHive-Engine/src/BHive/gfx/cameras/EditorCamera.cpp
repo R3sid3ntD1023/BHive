@@ -60,6 +60,21 @@ namespace BHive
 		mTarget = position + forward * mDistanceToTarget;
 	}
 
+	void EditorCamera::SetView(const glm::mat4 &view)
+	{
+		const glm::mat4 camera_transform = glm::inverse(view);
+		mPosition = glm::vec3(camera_transform[3]);
+
+		const glm::vec3 forward = glm::normalize(-glm::vec3(camera_transform[2]));
+		mYaw = glm::degrees(std::atan2(forward.z, forward.x));
+		mPitch = glm::clamp(glm::degrees(std::asin(glm::clamp(forward.y, -1.0f, 1.0f))), -89.0f, 89.0f);
+
+		// A view matrix has no orbit target or distance, so keep the current
+		// target's distance and rebuild the target along the extracted direction.
+		mDistanceToTarget = std::max(glm::length(mPosition - mTarget), 0.1f);
+		mTarget = mPosition + GetForward() * mDistanceToTarget;
+	}
+
 	const glm::mat4 EditorCamera::GetView() const
 	{
 		return glm::lookAt(mPosition, mTarget, glm::vec3(0, 1, 0));

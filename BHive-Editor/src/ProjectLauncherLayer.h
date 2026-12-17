@@ -2,9 +2,11 @@
 
 #include "core/Core.h"
 #include "core/Layer.h"
+#include "core/delegates/EventDelegate.h"
 
 namespace BHive
 {
+	DECLARE_EVENT(FOnProjectLauncherSelected)
 	struct FProjectConfiguration;
 	class Texture2D;
 
@@ -22,6 +24,10 @@ namespace BHive
 
 	class ProjectLauncherLayer : public Layer
 	{
+	public:
+		static inline FOnProjectLauncherSelectedEvent OnProjectSelected;
+
+	private:
 		void OnAttach(Application &app) override;
 
 		void OnDetach() override;
@@ -36,6 +42,8 @@ namespace BHive
 		FProjectLauncherSettings mSettings;
 		std::string mMessage;
 		std::unordered_map<std::string, Ref<Texture2D>> mSnapshots;
+		bool mCreateProject = false;
+		bool mComplete = false;
 	};
 
 } // namespace BHive

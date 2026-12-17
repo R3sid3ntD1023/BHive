@@ -14,10 +14,10 @@
 #include "editorwindows/AnimGraph/AnimGraphEditor.h"
 #include "editorwindows/PrefabEditor.h"
 
-#include "mesh/StaticMesh.h"
-#include "mesh/SkeletalMesh.h"
-#include "mesh/SkeletalAnimation.h"
-#include "world/World.h"
+#include "gfx/mesh/StaticMesh.h"
+#include "gfx/mesh/SkeletalMesh.h"
+#include "gfx/animation/SkeletalAnimation.h"
+#include "runtime/World.h"
 #include "input/InputContext.h"
 
 #include "windows/ImWindowSystem.h"

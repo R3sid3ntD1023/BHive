@@ -3,6 +3,14 @@
 #include "factories/SpriteFactory.h"
 #include "factories/TextureFactory.h"
 #include "factories/IMeshFactory.h"
+#include "asset/factories/AnimGraphFactory.h"
+#include "asset/factories/FlipBookFactory.h"
+#include "asset/factories/InputContextFactory.h"
+#include "asset/factories/MaterialFactory.h"
+#include "asset/factories/PhysicsMaterialFactory.h"
+#include "asset/factories/PrefabFactory.h"
+#include "asset/factories/SpriteSheetFactory.h"
+#include "asset/factories/WorldFactory.h"
 
 namespace BHive
 {
@@ -12,6 +20,16 @@ namespace BHive
 		Register(Register<TextureFactory>(), {".png", ".jpg", ".jpeg"});
 		Register(Register<SpriteFactory>(), {".sprite"});
 		Register(Register<MeshFactory>(), {".glb", ".gltf", ".fbx", ".obj"});
+		Register<AnimGraphFactory>();
+		Register<FlipBookFactory>();
+		Register<InputContextFactory>();
+		Register<StandardMaterialFactory>();
+		Register<LambertMaterialFactory>();
+		Register<EmissiveMaterialFactory>();
+		Register<PhysicsMaterialFactory>();
+		Register<PrefabFactory>();
+		Register<SpriteSheetFactory>();
+		Register<WorldFactory>();
 	}
 
 	void FactoryRegistry::Register(Factory *factory, std::initializer_list<std::string> exts)

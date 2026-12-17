@@ -12,9 +12,9 @@ namespace BHive
 	public:
 		AnimGraphEditor() = default;
 
-		virtual void OnUpdateContent() override;
+		void OnUpdateContent() override;
 
-		virtual void OnSetContext(const Ref<AnimGraph> &asset);
+		void OnSetContext(Ref<AnimGraph> asset);
 
 	private:
 		void DrawNodeList();

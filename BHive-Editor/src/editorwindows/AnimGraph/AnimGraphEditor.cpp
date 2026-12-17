@@ -1,3 +1,4 @@
+#include "AnimGraphEditor.h"
 #include "AnimGraphEditorNodes.h"
 #include "AnimationGraph.h"
 #include "gui/ImGuiExtended.h"
@@ -32,7 +33,7 @@ namespace BHive
 	void AnimGraphEditor::DrawEditorWindow()
 	{
 		auto size = ImGui::GetContentRegionAvail();
-		if (ImGui::BeginChild("Graph", size, ImGuiChildFlags_Border))
+		if (ImGui::BeginChild("Graph", size, ImGuiChildFlags_Borders))
 		{
 			mAnimationGraph->update();
 		}
@@ -40,7 +41,7 @@ namespace BHive
 		ImGui::EndChild();
 	}
 
-	void AnimGraphEditor::OnSetContext(const Ref<AnimGraph> &asset)
+	void AnimGraphEditor::OnSetContext(Ref<AnimGraph> asset)
 	{
 		mAnimationGraph = CreateRef<AnimationGraph>(asset);
 	}

@@ -1,7 +1,7 @@
 #include "TextureEditor.h"
-#include "asset/AssetFactory.h"
 #include "asset/EditorAssetManager.h"
 #include "core/platform/Platform.h"
+#include "gfx/imgui/IImGuiProvider.h"
 
 namespace BHive
 {
@@ -16,11 +16,11 @@ namespace BHive
 			if (ImGui::BeginChild("##Image"))
 			{
 				auto size = ImGui::GetContentRegionAvail();
-				auto ratio = (float)mAsset->GetHeight() / (float)mAsset->GetWidth();
+				auto ratio = mAsset->GetAspectRatio();
 				auto texture_size = size * ImVec2{1, ratio};
 
 				ImGui::SetCursorPos((size - texture_size) * .5f);
-				ImGui::Image((ImTextureID)(uint64_t)(uint32_t)*mAsset, texture_size, {0, 1}, {1, 0});
+				ImGui::Image((ImTextureID)IImGuiTextureProvider::GetID(*mAsset), texture_size, {0, 1}, {1, 0});
 
 				ImGui::EndChild();
 			}
@@ -34,19 +34,16 @@ namespace BHive
 
 			if (ImGui::BeginChild("Create SubTexture"))
 			{
-				Inspect::get().inspect("X", this, mSubTexture.x);
-				Inspect::get().inspect("Y", this, mSubTexture.y);
-				Inspect::get().inspect("Width", this, mSubTexture.width);
-				Inspect::get().inspect("Height", this, mSubTexture.height);
+				Inspect::get().inspect("Offset", this, mSubTexture.Offset);
+				Inspect::get().inspect("Size", this, mSubTexture.Size);
 
 				if (ImGui::Button("Create"))
 				{
-					if (auto info = Platform::SaveFile(AssetSerializer::GetFileFilters()))
-					{
-						auto texture = mAsset->CreateSubTexture(mSubTexture);
-						AssetSerializer::Export(texture, info);
-						AssetManager::GetAssetManager<EditorAssetManager>()->ImportAsset(info, texture->get_type(), texture->GetHandle());
-					}
+					// if (auto info = Platform::SaveFile(AssetSerializer::GetFileFilters()))
+					// {
+					// 	auto texture = mAsset->CreateSubTexture(mSubTexture);
+					// 	AssetManager::GetAssetManager<EditorAssetManager>()->ExportAsset(texture, info.AsString());
+					// }
 				}
 				ImGui::EndChild();
 			}
@@ -54,9 +51,8 @@ namespace BHive
 			ImGui::EndTable();
 		}
 	}
-	void TextureEditor::OnSetContext(const Ref<Texture2D> &asset)
+	void TextureEditor::OnSetContext(Ref<Texture2D> asset)
 	{
-		mSubTexture.width = mAsset->GetWidth();
-		mSubTexture.height = mAsset->GetHeight();
+		mSubTexture.Size = {mAsset->GetSize(), 1};
 	}
 } // namespace BHive

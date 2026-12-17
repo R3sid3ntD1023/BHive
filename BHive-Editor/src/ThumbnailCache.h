@@ -1,25 +1,21 @@
 #pragma once
 
 #include "core/Core.h"
-#include "gfx/registries/Handles.h"
-#include "importers/TextureImporter.h"
 
 namespace BHive
 {
+	class Texture2D;
+
 	class ThumbnailCache
 	{
-	private:
-		/* data */
 	public:
 		ThumbnailCache();
 
-		TexturePtr Get(const std::filesystem::path &path);
-
-		TexturePtr GetAssetIcon(const std::string &type_name);
+		Ref<Texture2D> Get(const std::string &name);
+		Ref<Texture2D> GetFromPath(const std::filesystem::path &path);
 
 	private:
-		std::unordered_map<std::string, DecodedTexture> mCache;
-		std::unordered_map<std::string, DecodedTexture> mAssetIconCache;
-		std::unordered_map<uint64_t, TexturePtr> mLoadedIcons;
+		std::unordered_map<std::string, std::filesystem::path> mCache;
+		std::unordered_map<uint64_t, Ref<Texture2D>> mLoadedIcons;
 	};
 } // namespace BHive

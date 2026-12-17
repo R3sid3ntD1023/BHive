@@ -36,7 +36,7 @@ namespace BHive
 					auto spriteHandle = mAsset->GetSpriteAtFrame(mCurrentFrame);
 					if (spriteHandle)
 					{
-						auto sprite = spriteHandle.As<Sprite>();
+						auto sprite = spriteHandle.Get();
 						auto textureHandle = sprite->GetSourceTexture();
 
 						min = sprite->GetMinCoords();
@@ -45,7 +45,7 @@ namespace BHive
 						if (textureHandle)
 						{
 							float item_width = ImGui::GetContentRegionAvail().x;
-							auto id = IImGuiTextureProvider::GetID(*textureHandle.As<Texture>());
+							auto id = IImGuiTextureProvider::GetID(*textureHandle.Get());
 							ImGui::Image(id, {item_width, item_width}, {min.x, max.y}, {max.x, min.y});
 						}
 					}

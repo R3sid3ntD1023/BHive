@@ -46,7 +46,7 @@ namespace BHive
 		ASSERT(sActiveProject);
 
 		auto &config = sActiveProject->GetConfiguration();
-		std::ofstream out(config.ProjectDirectory / (config.Name + ".proj"), std::ios::out);
+		std::ofstream out(config.ProjectDirectory / (config.Name + GetExtension()), std::ios::out);
 		if (!out)
 			return false;
 
@@ -68,14 +68,14 @@ namespace BHive
 
 	bool Project::SaveProject(const FProjectConfiguration &config)
 	{
-		std::ofstream out(config.ProjectDirectory / (config.Name + ".proj"), std::ios::out);
+		std::ofstream out(config.ProjectDirectory / (config.Name + GetExtension()), std::ios::out);
 		if (!out)
 			return false;
 
 		try
 		{
 			cereal::JSONOutputArchive ar(out);
-			ar(config);
+			ar(MAKE_NVP("Configuration", config));
 
 			LOG_INFO("Created {} project sucessfully!", config.Name);
 		}

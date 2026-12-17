@@ -127,7 +127,7 @@ namespace BHive
 
 		if (!image_data)
 		{
-			LOG_ERROR("TextureImporter::Stbi : {} - {}", file, stbi_failure_reason());
+			LOG_ERROR("TextureImporter : {} - {}", file, stbi_failure_reason());
 			return {};
 		}
 
@@ -161,7 +161,7 @@ namespace BHive
 
 		if (!image_data)
 		{
-			LOG_ERROR("TextureImporter::Memeory - {}", stbi_failure_reason());
+			LOG_ERROR("TextureImporter - {}", stbi_failure_reason());
 			return {};
 		}
 

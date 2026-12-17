@@ -7,12 +7,14 @@
 #include "core/events/ApplicationEvents.h"
 #include "core/events/KeyEvents.h"
 #include "gfx/cameras/EditorCamera.h"
-#include "renderers/EditorSceneRenderer.h"
+#include "gfx/renderers/LineRenderer.h"
+#include "gfx/cameras/EditorCameraController.h"
 
 namespace BHive
 {
 
 	class ImSceneHierarchy;
+	class SceneRenderer;
 	class World;
 
 	struct FGizmoData
@@ -42,27 +44,29 @@ namespace BHive
 
 	struct EditorStyles
 	{
-		FGrid GridStyle{.size = 40.f, .divisions = 20, .color = 0xffffffff, .stepcolor = 0xff808080};
+		FGrid GridStyle;
 	};
 
 	class EditorLayer : public Layer
 	{
 	private:
-		Ref<EditorSceneRenderer> mRenderer;
+		Ref<SceneRenderer> mRenderer;
 		Ref<World> mEditorWorld;
 		Ref<World> mActiveWorld;
 
 		Ref<ImSceneHierarchy> mSceneHeirarchyPanel;
 		Ref<EditorContentBrowser<EditorAssetManager>> mContentBrowser;
 		EditorCamera mEditorCamera;
+		EditorCameraController mCameraController;
 
 		Ref<EditorAssetManager> mAssetManager;
 
 		glm::ivec2 mViewportSize{};
 		glm::ivec2 mViewportBounds[2] = {};
 		bool mViewportHovered{false}, mViewportFocused{false};
+		bool mWaitingForProject{false};
 
-		std::unordered_map<FCommand, std::function<void()>> mCommands;
+		std::unordered_map<FInputCommand, std::function<void()>> mCommands;
 
 		std::filesystem::path mCurrentWorldPath = "";
 
@@ -71,8 +75,9 @@ namespace BHive
 		EditorStyles mStyles;
 
 	public:
-		void OnAttach() override;
+		void OnAttach(Application &app) override;
 		void OnUpdate(float) override;
+		void OnRender(Renderer &renderer) override;
 		void OnDetach() override;
 		void OnEvent(Event &e) override;
 		void OnGuiRender() override;

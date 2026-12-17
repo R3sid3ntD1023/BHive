@@ -9,8 +9,8 @@ namespace BHive
 	struct PrefabEditor : public TAssetEditor<Prefab>
 	{
 	protected:
-		virtual void OnUpdateContent() override;
-		virtual void OnSetContext(const Ref<Prefab> &asset) override;
+		void OnUpdateContent() override;
+		void OnSetContext(Ref<Prefab> asset) override;
 
 	private:
 		ImSceneHierarchy mSceneHierarchy;

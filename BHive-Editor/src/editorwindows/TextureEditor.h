@@ -10,7 +10,7 @@ namespace BHive
 	protected:
 		virtual void OnUpdateContent() override;
 
-		virtual void OnSetContext(const Ref<Texture2D> &asset) override;
+		void OnSetContext(Ref<Texture2D> asset) override;
 
 	private:
 		FSubTexture mSubTexture;

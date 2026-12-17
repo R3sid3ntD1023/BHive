@@ -3,11 +3,14 @@
 #include "TAssetEditor.h"
 #include "gfx/cameras/EditorCamera.h"
 #include "gfx/material/Material.h"
+#include "gfx/cameras/EditorCameraController.h"
+#include "gfx/material/MaterialTable.h"
 
 namespace BHive
 {
 	class SceneRenderer;
 	class Material;
+	class StaticMesh;
 
 	class MaterialEditor : public TAssetEditor<Material>
 	{
@@ -17,20 +20,17 @@ namespace BHive
 	protected:
 		virtual void OnUpdateContent() override;
 
-		void OnSetContext(MaterialPtr material) override;
-
-		/*bool OnSave(const std::filesystem::path &path) override;*/
-
-		/*Ref<Material> GetEditedAssetOverride() const override;*/
+		void OnSetContext(Ref<Material> material) override;
 
 	private:
 		EditorCamera mCamera;
-		MeshPtr mSphere;
-		MaterialPtr mMaterial;
+		EditorCameraController mController;
+		Ref<StaticMesh> mSphere;
+		Ref<Material> mMaterial;
 		glm::vec2 mViewportSize{300, 300};
 		glm::vec2 mViewportPanelSize{300, 300};
 
 		Ref<SceneRenderer> mSceneRenderer;
-		/*Ref<Material> mTempMaterialAsset;*/
+		MaterialTable mMaterials{1};
 	};
 } // namespace BHive

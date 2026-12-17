@@ -1,6 +1,6 @@
 #include "AssetEditor.h"
-#include "asset/AssetFactory.h"
 #include "core/platform/Platform.h"
+#include "asset/AssetSerializer.h"
 
 namespace BHive
 {
@@ -48,7 +48,7 @@ namespace BHive
 
 	void AssetEditor::SaveAs()
 	{
-		if (auto info = Platform::SaveFile(AssetSerializer::GetFileFilters()))
+		if (auto info = Platform::SaveFile(".asset\0(*.asset)\0"))
 		{
 			mCurrentSavePath = info;
 			Save();

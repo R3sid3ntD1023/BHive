@@ -1,7 +1,6 @@
 #include "EditorContentBrowser.h"
 #include "ThumbnailCache.h"
 #include "asset/AssetContextMenuRegistry.h"
-#include "asset/AssetFactory.h"
 #include "asset/AssetManager.h"
 #include "asset/EditorAssetManager.h"
 #include "asset/FAssetContextMenu.h"
@@ -14,35 +13,17 @@
 namespace BHive
 {
 	template <typename T>
-	void FinishAssetImport(const std::filesystem::path &dir, const std::filesystem::path &rel, const Ref<Asset> &asset, const std::vector<Ref<Asset>> &others)
-	{
-		auto manager = AssetManager::GetAssetManager<T>();
-		auto export_path = dir / (rel.stem().string() + ".asset");
-		AssetSerializer asset_factory;
-		asset_factory.Export(asset, export_path);
-
-		manager->ImportAsset(export_path, asset->get_type(), asset->GetHandle());
-
-		for (auto &other : others)
-		{
-			export_path = dir / (other->GetName() + ".asset");
-			AssetSerializer asset_factory;
-			asset_factory.Export(other, export_path);
-			manager->ImportAsset(export_path, other->get_type(), other->GetHandle());
-		}
-	}
-
-	template <typename T>
 	void FinishCreateAsset(const std::string &name, const std::filesystem::path &path, Ref<Asset> asset)
 	{
-		asset->SetName(name);
-		auto export_path = path / (asset->GetName() + ".asset");
+		if (!asset)
+			return;
 
-		AssetSerializer asset_factory;
-		asset_factory.Export(asset, export_path);
-
-		auto manager = AssetManager::GetAssetManager<T>();
-		manager->ImportAsset(export_path, asset->get_type(), asset->GetHandle());
+		auto manager = AssetManager::GetAssetManager<EditorAssetManager>();
+		if (manager)
+		{
+			auto rel = Project::GetResourceRelativePath(path);
+			manager->RegisterExternalAsset(asset, (rel / name).string());
+		}
 	}
 
 	template <typename T>
@@ -54,14 +35,9 @@ namespace BHive
 	template <typename T>
 	void EditorContentBrowser<T>::OnImportAsset(const std::filesystem::path &directory, const std::filesystem::path &relative)
 	{
-		auto &registry = FactoryRegistry::Get();
 		auto manager = AssetManager::GetAssetManager<T>();
-		auto factory = registry.Get(relative.extension().string());
-		if (factory)
-		{
-			factory->OnImportCompleted.bind([=](const Ref<Asset> &asset) { FinishAssetImport<T>(directory, relative, asset, factory->GetOtherCreatedAssets()); });
-			factory->Import(directory / relative);
-		}
+		if (manager)
+			manager->ImportAsset(directory / relative);
 	}
 
 	template <typename T>
@@ -128,13 +104,26 @@ namespace BHive
 	template <typename T>
 	void EditorContentBrowser<T>::OnReimportAsset(const std::filesystem::path &path)
 	{
-		Ref<Asset> asset;
-		AssetFactory factory;
-		if (factory.Import(asset, path))
+		auto manager = AssetManager::GetAssetManager<T>();
+		if (!manager)
+			return;
+
+		auto handle = manager->GetHandle(Project::GetResourceRelativePath(path));
+		if (!handle)
 		{
-			auto manager = AssetManager::GetAssetManager<T>();
-			manager->ImportAsset(path, asset->get_type(), asset->GetHandle());
+			const auto source_path = std::filesystem::absolute(path).lexically_normal();
+			for (const auto &[asset_handle, metadata] : manager->GetAssetRegistry())
+			{
+				if (!metadata.SourcePath.empty() && std::filesystem::absolute(metadata.SourcePath).lexically_normal() == source_path)
+				{
+					handle = asset_handle;
+					break;
+				}
+			}
 		}
+
+		if (handle)
+			manager->ReimportAsset(handle);
 	}
 
 	template <typename T>
@@ -202,7 +191,7 @@ namespace BHive
 			auto handle = asset_manager->GetHandle(relative);
 			if (auto type = AssetManager::GetAssetType(handle))
 			{
-				texture = thumbnail_cache.GetAssetIcon(type.get_name().data());
+				texture = thumbnail_cache.Get(type.get_name().data());
 			}
 		}
 
@@ -218,7 +207,7 @@ namespace BHive
 
 			if (ext == ".png" || ext == ".jpg" || ext == ".jpeg")
 			{
-				texture = thumbnail_cache.Get(path);
+				texture = thumbnail_cache.GetFromPath(path);
 			}
 
 			if (!texture)
@@ -234,7 +223,7 @@ namespace BHive
 		ImContentBrowserWindow::OnCreateAssetMenu();
 
 		auto &registry = FactoryRegistry::Get();
-		auto &factories = registry.GetRegisteredFactories();
+		auto &factories = registry.GetFactories();
 
 		for (auto &factory : factories)
 		{

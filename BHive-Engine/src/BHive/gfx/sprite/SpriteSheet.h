@@ -1,7 +1,6 @@
 #pragma once
 
 #include "asset/Asset.h"
-#include "gfx/registries/Handles.h"
 
 namespace BHive
 {
@@ -49,7 +48,7 @@ namespace BHive
 		REFLECTABLEV(Asset)
 
 	private:
-		std::vector<SpritePtr> mSprites;
+		std::vector<Ref<Sprite>> mSprites;
 
 		AssetHandle<Texture2D> mSource;
 

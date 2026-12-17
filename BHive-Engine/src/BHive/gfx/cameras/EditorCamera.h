@@ -29,6 +29,8 @@ namespace BHive
 
 		void SetStartState(const glm::vec3 &position, float yaw, float pitch);
 
+		void SetView(const glm::mat4 &view);
+
 		const glm::mat4 GetView() const;
 
 		void ResetOrientation();
@@ -46,6 +48,8 @@ namespace BHive
 		glm::vec3 GetRight() const;
 
 		glm::vec3 GetUp() const;
+
+		float GetDistance() const { return mDistanceToTarget; }
 
 	public:
 		const CameraSensitivity &GetSensitivy() const { return mSensitivity; };

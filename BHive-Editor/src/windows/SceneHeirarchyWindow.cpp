@@ -1,8 +1,8 @@
 #include "SceneHeirarchyWindow.h"
 #include "core/subsystem/SubSystem.h"
 #include "gui/GUICore.h"
-#include "world/GameObject.h"
-#include "world/World.h"
+#include "runtime/GameObject.h"
+#include "runtime/World.h"
 #include "subsystems/Selection.h"
 #include "inspectors/Inspect.h"
 #include "core/threading/Threading.h"
@@ -36,7 +36,7 @@ namespace BHive
 			}
 		}
 
-		if (ImGui::BeginPopupContextWindow("ImSceneHierarchy", ImGuiPopupFlags_NoOpenOverItems | ImGuiPopupFlags_MouseButtonDefault_))
+		if (ImGui::BeginPopupContextWindow("ImSceneHierarchy", ImGuiPopupFlags_NoOpenOverItems | ImGuiPopupFlags_MouseButtonLeft))
 		{
 
 			if (ImGui::MenuItem("Add New GameObject"))
@@ -134,19 +134,20 @@ namespace BHive
 		{
 			if (ImGui::MenuItem("Delete", "Delete"))
 			{
-				Thread::Dispatch(
+				Thread::Schedule(
 					[obj, &selection]()
 					{
 						if (selection.GetSelection() == obj)
 							selection.Clear();
 
 						obj->Destroy();
-					});
+					}
+				);
 			}
 
 			if (ImGui::MenuItem("Duplicate", "Ctr + D"))
 			{
-				Thread::Dispatch([=]() { mWorld->DuplicateGameobject(obj); });
+				Thread::Schedule([=]() { mWorld->DuplicateGameobject(obj); });
 			}
 
 			ImGui::EndPopup();
@@ -155,20 +156,21 @@ namespace BHive
 		bool focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
 		if (selected && focused)
 		{
-			if ((ImGui::IsKeyDown(ImGuiKey_ModAlt) && ImGui::IsKeyPressed(ImGuiKey_P)))
+			if ((ImGui::IsKeyDown(ImGuiMod_Alt) && ImGui::IsKeyPressed(ImGuiKey_P)))
 			{
 				obj->RemoveFromParent();
 			}
 			else if (ImGui::IsKeyPressed(ImGuiKey_Delete))
 			{
-				Thread::Dispatch(
+				Thread::Schedule(
 					[obj, &selection]()
 					{
 						if (selection.GetSelection() == obj)
 							selection.Clear();
 
 						obj->Destroy();
-					});
+					}
+				);
 			}
 		}
 

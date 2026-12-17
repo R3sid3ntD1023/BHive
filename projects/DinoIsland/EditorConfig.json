@@ -1,0 +1,54 @@
+{
+    "value0": {
+        "Layout": {
+            "Name": "default.ini"
+        },
+        "Camera": {
+            "value0": 0,
+            "value1": {
+                "value0": 45.0,
+                "value1": 0.0010000000474974514,
+                "value2": 5000.0
+            },
+            "value2": {
+                "value0": -10.0,
+                "value1": 10.0,
+                "value2": -10.0,
+                "value3": 10.0,
+                "value4": -1.0,
+                "value5": 1.0
+            }
+        },
+        "Gizmo": {
+            "Operation": 0,
+            "Mode": 0,
+            "IsSnappingEnabled": 0,
+            "SnapValues": [
+                {
+                    "key": 7,
+                    "value": [
+                        10.0,
+                        10.0,
+                        10.0
+                    ]
+                },
+                {
+                    "key": 128,
+                    "value": [
+                        0.25,
+                        0.25,
+                        0.25
+                    ]
+                },
+                {
+                    "key": 120,
+                    "value": [
+                        15.0,
+                        15.0,
+                        15.0
+                    ]
+                }
+            ]
+        }
+    }
+}

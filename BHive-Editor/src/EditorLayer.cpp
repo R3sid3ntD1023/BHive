@@ -1,7 +1,7 @@
 #include "EditorLayer.h"
+#include "ProjectLauncherLayer.h"
 #include "GUI/Gui.h"
 #include "ImGuizmo.h"
-#include "asset/AssetFactory.h"
 #include "contextmenus/ContextMenus.h"
 #include "core/Application.h"
 #include "core/Window.h"
@@ -12,11 +12,13 @@
 #include "core/subsystem/SubSystem.h"
 #include "dragdropfactories/DragDropFactory.h"
 #include "gfx/renderers/Renderer.h"
+#include "gfx/imgui/IImGuiProvider.h"
+#include "gfx/Texture.h"
 #include "gui/ImGuiExtended.h"
 #include "gui/PayloadHelpers.h"
 #include "inspectors/Inspect.h"
 #include "project/Project.h"
-#include "renderers/EditorSceneRenderer.h"
+#include "gfx/renderers/SceneRenderer.h"
 #include "runtime/GameObject.h"
 #include "runtime/World.h"
 #include "subsystems/Selection.h"
@@ -42,14 +44,10 @@ namespace BHive
 
 	constexpr const char *cImguiLayoutFilter = "Layout (*ini)\0 *.ini\0";
 
-	static struct FSelectedData
+	void EditorLayer::OnAttach(Application &app)
 	{
-		Ref<FMeshRenderData> RenderData;
-		GameObject *Object = nullptr;
-	} sSelectedRenderData;
-
-	void EditorLayer::OnAttach()
-	{
+		ProjectLauncherLayer::OnProjectSelected.bind(this, &EditorLayer::OnProjectOpened);
+		mWaitingForProject = !Project::GetActive();
 
 		mGizmo.SnapValues[ImGuizmo::TRANSLATE] = glm::vec3{10.f};
 		mGizmo.SnapValues[ImGuizmo::ROTATE] = glm::vec3{15.f};
@@ -64,9 +62,7 @@ namespace BHive
 
 				mEditorWorld = asset;
 				SetActiveWorld(asset);
-
-				auto &meta_data = mAssetManager->GetMetaData(handle);
-				mCurrentWorldPath = Project::GetResourceDirectory() / meta_data.AssetPath;
+				mCurrentWorldPath = mAssetManager->GetFilePath(handle);
 			}
 		};
 
@@ -79,10 +75,8 @@ namespace BHive
 
 		float aspect = size.x / (float)size.y;
 		mEditorCamera = EditorCamera(45.f, aspect, 0.001f, 5000.f);
-
 		AddSubSystem<Selection>();
 		AddSubSystem<ThumbnailCache>();
-
 		AddSubSystem<ImWindowSystem>().ConstructWindow<ImLogWindow>();
 
 		SetupDefaultCommands();
@@ -96,14 +90,18 @@ namespace BHive
 		{
 			CreateWorld();
 		}
-
-		LoadEditorConfigFile();
 	}
 
 	void EditorLayer::OnDetach()
 	{
+		RemoveSubSystem<ThumbnailCache>();
+		RemoveSubSystem<Selection>();
+		RemoveSubSystem<ImWindowSystem>();
 
-		SaveEditorConfigFile();
+		ProjectLauncherLayer::OnProjectSelected = {};
+
+		if (Project::GetActive())
+			SaveEditorConfigFile();
 	}
 
 	void EditorLayer::OnUpdate(float dt)
@@ -115,29 +113,37 @@ namespace BHive
 		if ((mViewportSize.x > 0.f && mViewportSize.y > 0.f) && (mViewportSize.x != size.x || mViewportSize.y != size.y))
 		{
 			mEditorCamera.Resize(mViewportSize.x, mViewportSize.y);
-			mRenderer->Resize(mViewportSize);
+			mRenderer->Resize({(uint32_t)mViewportSize.x, (uint32_t)mViewportSize.y});
 		}
 
 		if (mViewportHovered)
-			mEditorCamera.ProcessInput();
+		{
+			mCameraController.Update(dt);
+		}
 
-		mRenderer->Begin(&mEditorCamera, mEditorCamera.GetView());
+		mActiveWorld->Update(dt);
+	}
 
-		mActiveWorld->Update(dt, mRenderer.get());
+	void EditorLayer::OnRender(Renderer &renderer)
+	{
+		if (!mActiveWorld || !mRenderer)
+			return;
 
-		mRenderer->SubmitCommand([=]() { LineRenderer::DrawGrid(mStyles.GridStyle); });
+		mRenderer->Begin(mEditorCamera.GetProjection(), mEditorCamera.GetView());
+		mActiveWorld->Render(*mRenderer, renderer);
+		renderer.Line.DrawGrid(mStyles.GridStyle);
 
 		auto &thumbnail_cache = GetSubSystem<ThumbnailCache>();
 		auto &registry = mActiveWorld->GetRegistry();
-		static auto icon = thumbnail_cache.GetAssetIcon("PointLight");
+		static auto icon = thumbnail_cache.Get("PointLight");
 		static FQuadParams params{};
 		params.Size = {5, 5};
 
-		auto lambda = [=](const entt::entity &e, const PointLightComponent &component)
+		auto lambda = [&](const entt::entity &e, const PointLightComponent &component)
 		{
 			auto gameobject = mActiveWorld->GetGameObject((int32_t)e);
 			auto transform = gameobject->GetWorldTransform();
-			mRenderer->SubmitCommand([=]() { QuadRenderer::DrawBillboard(params, icon, transform, (int32_t)e); });
+			renderer.Quad.DrawBillboard(mRenderer->GetSceneView().View, params, icon, transform, (int32_t)e);
 		};
 
 		registry.view<PointLightComponent>().each(lambda);
@@ -147,12 +153,12 @@ namespace BHive
 
 	void EditorLayer::OnEvent(Event &e)
 	{
+		if (mWaitingForProject)
+			return;
+
 		EventDispatcher dispatcher(e);
 		dispatcher.Dispatch(this, &EditorLayer::OnWindowResize);
 		dispatcher.Dispatch(this, &EditorLayer::OnKeyEvent);
-
-		if (mViewportHovered)
-			mEditorCamera.OnEvent(e);
 	}
 
 	void EditorLayer::OnGuiRender()
@@ -327,29 +333,29 @@ namespace BHive
 
 	void EditorLayer::SetupDefaultCommands()
 	{
-		mCommands.emplace(FCommand{Key::Q}, [&]() { mGizmo.Operation = 0; });
-		mCommands.emplace(FCommand{Key::W}, [&]() { mGizmo.Operation = ImGuizmo::TRANSLATE; });
-		mCommands.emplace(FCommand{Key::E}, [&]() { mGizmo.Operation = ImGuizmo::ROTATE; });
-		mCommands.emplace(FCommand{Key::R}, [&]() { mGizmo.Operation = ImGuizmo::SCALE; });
-		mCommands.emplace(FCommand{Key::T}, [&]() { mGizmo.Operation = ImGuizmo::UNIVERSAL; });
-		mCommands.emplace(FCommand{Key::B}, [&]() { mGizmo.Operation = ImGuizmo::BOUNDS; });
-		mCommands.emplace(FCommand{Key::L}, [&]() { mGizmo.Mode = ImGuizmo::LOCAL; });
-		mCommands.emplace(FCommand{Key::K}, [&]() { mGizmo.Mode = ImGuizmo::WORLD; });
+		mCommands.emplace(FInputCommand{Key::Q}, [&]() { mGizmo.Operation = 0; });
+		mCommands.emplace(FInputCommand{Key::W}, [&]() { mGizmo.Operation = ImGuizmo::TRANSLATE; });
+		mCommands.emplace(FInputCommand{Key::E}, [&]() { mGizmo.Operation = ImGuizmo::ROTATE; });
+		mCommands.emplace(FInputCommand{Key::R}, [&]() { mGizmo.Operation = ImGuizmo::SCALE; });
+		mCommands.emplace(FInputCommand{Key::T}, [&]() { mGizmo.Operation = ImGuizmo::UNIVERSAL; });
+		mCommands.emplace(FInputCommand{Key::B}, [&]() { mGizmo.Operation = ImGuizmo::BOUNDS; });
+		mCommands.emplace(FInputCommand{Key::L}, [&]() { mGizmo.Mode = ImGuizmo::LOCAL; });
+		mCommands.emplace(FInputCommand{Key::K}, [&]() { mGizmo.Mode = ImGuizmo::WORLD; });
 
-		mCommands.emplace(FCommand{Key::O, Mod::Control}, [&]() { LoadWorld(); });
-		mCommands.emplace(FCommand{Key::N, Mod::Control}, [&]() { CreateWorld(); });
-		mCommands.emplace(FCommand{Key::S, Mod::Control}, [&]() { SaveWorld(); });
-		mCommands.emplace(FCommand{Key::S, Mod::Control_Shift}, [&]() { SaveWorldAs(); });
-		mCommands.emplace(FCommand{Key::Z, Mod::Control}, []() { GetSubSystem<UndoRedo>().Undo(); });
-		mCommands.emplace(FCommand{Key::Y, Mod::Control}, []() { GetSubSystem<UndoRedo>().Redo(); });
+		mCommands.emplace(FInputCommand{Key::O, Mod::Control}, [&]() { LoadWorld(); });
+		mCommands.emplace(FInputCommand{Key::N, Mod::Control}, [&]() { CreateWorld(); });
+		mCommands.emplace(FInputCommand{Key::S, Mod::Control}, [&]() { SaveWorld(); });
+		mCommands.emplace(FInputCommand{Key::S, Mod::Control_Shift}, [&]() { SaveWorldAs(); });
+		mCommands.emplace(FInputCommand{Key::Z, Mod::Control}, []() { GetSubSystem<UndoRedo>().Undo(); });
+		mCommands.emplace(FInputCommand{Key::Y, Mod::Control}, []() { GetSubSystem<UndoRedo>().Redo(); });
 		mCommands.emplace(
-			FCommand{Key::F},
+			FInputCommand{Key::F},
 			[&]()
 			{
 				auto selection = GetSubSystem<Selection>().GetSelection();
 				if (selection)
 				{
-					mEditorCamera.Focus(selection->GetWorldTransform(), selection->GetBounds().Max);
+					mEditorCamera.Focus(selection->GetWorldTransform().Translation, selection->GetBounds().Max);
 				}
 			}
 		);
@@ -357,16 +363,8 @@ namespace BHive
 
 	void EditorLayer::InitRenderer(const glm::uvec2 &size)
 	{
-		mRenderer = CreateRef<EditorSceneRenderer>();
+		mRenderer = CreateRef<SceneRenderer>();
 		mRenderer->Init(size);
-		mRenderer->OnEntitySelectedEvent.bind(
-			[&](int32_t entity)
-			{
-				auto object = mActiveWorld->GetGameObject(entity);
-				auto &selection = SubSystemContext::Get().GetSubSystem<Selection>();
-				selection.Select(object.get());
-			}
-		);
 	}
 
 	bool EditorLayer::OnWindowResize(WindowResizeEvent &e)
@@ -381,7 +379,7 @@ namespace BHive
 		{
 			if (e.Action == EventStatus::PRESS)
 			{
-				FCommand command_code = {e.Key, e.Mods};
+				FInputCommand command_code = {e.Key, e.Mods};
 				if (mCommands.contains(command_code))
 				{
 					auto &command = mCommands.at(command_code);
@@ -407,7 +405,7 @@ namespace BHive
 		GizmoContext::SetOrthographic(mEditorCamera.GetProjectionType() != EProjectionType::Perspective);
 		GizmoContext::SetRect(mViewportBounds[0].x, mViewportBounds[0].y, mViewportBounds[1].x - mViewportBounds[0].x, mViewportBounds[1].y - mViewportBounds[0].y);
 
-		glm::mat4 view = mEditorCamera.GetView().Inverse();
+		glm::mat4 view = mEditorCamera.GetView();
 		const glm::mat4 projection = mEditorCamera.GetProjection();
 
 		if (selected_object && mGizmo.Operation != -1 && !mActiveWorld->IsRunning())
@@ -416,7 +414,7 @@ namespace BHive
 			Gizmo gizmo{};
 			gizmo.SetOperationAndMode(mGizmo.Operation, mGizmo.Mode);
 
-			glm::mat4 world_transform = selected_object->GetWorldTransform();
+			glm::mat4 world_transform = selected_object->GetWorldTransform().ToMat4();
 
 			auto snap_value = mGizmo.IsSnappingEnabled ? mGizmo.SnapValues[(ImGuizmo::OPERATION)mGizmo.Operation] : glm::vec3{0.0f};
 
@@ -426,19 +424,19 @@ namespace BHive
 
 			if (gizmo)
 			{
-				glm::mat4 local_transform = delta * selected_object->GetLocalTransform().to_mat4();
-				selected_object->SetLocalTransform(local_transform);
+				glm::mat4 local_transform = delta * selected_object->GetLocalTransform().ToMat4();
+				selected_object->SetLocalTransform(FTransform().FromMat(local_transform));
 			}
 		}
 
 		auto view_size = 100.0f;
 		auto view_position = ImVec2(mViewportBounds[1].x - view_size, mViewportBounds[0].y);
 		ViewGizmo view_gizmo{};
-		view_gizmo.ViewManipulate(view, mEditorCamera.Distance(), view_position, {view_size, view_size}, 0x00000000);
+		view_gizmo.ViewManipulate(view, mEditorCamera.GetDistance(), view_position, {view_size, view_size}, 0x00000000);
 
 		if (view_gizmo)
 		{
-			mEditorCamera.SetView(glm::inverse(view));
+			mEditorCamera.SetView(view);
 		}
 	}
 
@@ -447,7 +445,6 @@ namespace BHive
 		SubSystemContext::Get().GetSubSystem<Selection>().Clear();
 
 		mEditorWorld = CreateRef<World>();
-		mEditorWorld->SetName("New World");
 		SetActiveWorld(mEditorWorld);
 
 		mCurrentWorldPath = "";
@@ -469,7 +466,8 @@ namespace BHive
 		window.SetTitle(mCurrentWorldPath.stem().string());
 
 		auto path = Project::GetProjectDirectory() / "snapshot.png";
-		ImageUtils::SaveImage(path, mRenderer->GetFramebuffer(), 0);
+		if (auto output = Cast<Texture2D>(mRenderer->GetOutput().get()))
+			ImageUtils::SaveImage(path, output);
 	}
 
 	void EditorLayer::SaveWorldAs()
@@ -478,7 +476,7 @@ namespace BHive
 		{
 			AssetSerializer::Export(mEditorWorld, info);
 			mCurrentWorldPath = info;
-			mAssetManager->ImportAsset(mCurrentWorldPath, rttr::type::get<World>(), mEditorWorld->GetHandle());
+			mAssetManager->ImportAsset(mCurrentWorldPath);
 		}
 	}
 
@@ -492,9 +490,12 @@ namespace BHive
 
 	void EditorLayer::LoadWorld(const std::filesystem::path &path)
 	{
-		if (!AssetSerializer::Import(mEditorWorld, path))
+		auto loaded_asset = AssetSerializer::Import(path, rttr::type::get<World>());
+		auto loaded_world = Cast<World>(loaded_asset);
+		if (!loaded_world)
 			return;
 
+		mEditorWorld = loaded_world;
 		SetActiveWorld(mEditorWorld);
 		mCurrentWorldPath = path;
 	}
@@ -507,10 +508,8 @@ namespace BHive
 		ClearSelection();
 
 		mActiveWorld = world;
-		mSceneHeirarchyPanel->SetContext(mActiveWorld);
-
-		auto &window = Application::Get().GetWindow();
-		window.SetTitle(world->GetName());
+		if (mSceneHeirarchyPanel)
+			mSceneHeirarchyPanel->SetContext(mActiveWorld);
 	}
 
 	bool EditorLayer::LoadProjectLibrary(const std::string &lib)
@@ -537,6 +536,10 @@ namespace BHive
 
 	void EditorLayer::OnProjectOpened()
 	{
+		if (!Project::GetActive())
+			return;
+		mWaitingForProject = false;
+
 		auto &window_system = GetSubSystem<ImWindowSystem>();
 		auto project_name = Project::GetProjectName();
 		const auto resource_directory = Project::GetResourceDirectory();
@@ -545,7 +548,7 @@ namespace BHive
 		mContentBrowser = window_system.ConstructWindow<EditorContentBrowser<EditorAssetManager>>(resource_directory);
 		mSceneHeirarchyPanel = window_system.ConstructWindow<ImSceneHierarchy>();
 		mContentBrowser->SetBaseDirectory(resource_directory);
-		mAssetManager = CreateRef<EditorAssetManager>(resource_directory, "AssetRegistry.json");
+		mAssetManager = CreateRef<EditorAssetManager>(resource_directory);
 		AssetManager::SetAssetManager(mAssetManager.get());
 
 		if (!LoadProjectLibrary(module_path.string()))
@@ -556,13 +559,17 @@ namespace BHive
 		const auto &config = Project::GetConfiguration();
 		if (config.StartScene)
 		{
-			auto &meta_data = mAssetManager->GetMetaData(config.StartScene);
-			LoadWorld(resource_directory / meta_data.AssetPath);
+			auto path = mAssetManager->GetFilePath(config.StartScene);
+			LoadWorld(path);
 		}
+
+		LoadEditorConfigFile();
 	}
 
 	void EditorLayer::LoadEditorConfigFile()
 	{
+		if (!Project::GetActive())
+			return;
 		auto config = Project::GetProjectDirectory() / "EditorConfig.json";
 		if (std::filesystem::exists(config))
 		{
@@ -577,6 +584,8 @@ namespace BHive
 
 	void EditorLayer::SaveEditorConfigFile()
 	{
+		if (!Project::GetActive())
+			return;
 		auto config = Project::GetProjectDirectory() / "EditorConfig.json";
 		std::ofstream out(config, std::ios::out);
 		cereal::JSONOutputArchive ar(out);
@@ -605,15 +614,15 @@ namespace BHive
 				auto viewport_offset = ImGui::GetWindowPos();
 				mViewportHovered = ImGui::IsWindowHovered();
 				mViewportFocused = ImGui::IsWindowFocused();
-				Application::Get().GetImGuiLayer().BlockEvents(!(mViewportHovered && mViewportFocused));
+				Application::Get().GetImGuiLayer()->BlockEvents(!(mViewportHovered && mViewportFocused));
 
 				mViewportSize = {size.x, size.y};
 				mViewportBounds[0] = {viewport_min_region.x + viewport_offset.x, viewport_min_region.y + viewport_offset.y};
 				mViewportBounds[1] = {viewport_max_region.x + viewport_offset.x, viewport_max_region.y + viewport_offset.y};
 
-				auto color_attachment = mRenderer->GetColorAttachment();
-
-				ImGui::Image((ImTextureID)(uint64_t)*color_attachment, size, {0, 1}, {1, 0});
+				auto output = mRenderer->GetOutput();
+				if (output)
+					ImGui::Image((ImTextureID)IImGuiTextureProvider::GetID(*output), size, {0, 1}, {1, 0});
 
 				DrawGimzos();
 
@@ -629,7 +638,7 @@ namespace BHive
 						int mouse_x = (int)mx;
 						int mouse_y = (int)my;
 
-						mRenderer->Pick({mouse_x, mouse_y});
+						// mRenderer->Pick({mouse_x, mouse_y});
 					}
 				}
 
@@ -644,12 +653,12 @@ namespace BHive
 						{
 							const auto &camera_view = mEditorCamera.GetView();
 							const auto mouse_pos = ImGui::GetMousePos();
-							auto mouse_ray = MathFunctionLibrary::GetMouseRay(
-								mouse_pos.x, mouse_pos.y, mViewportSize.x, mViewportSize.y, mEditorCamera.GetProjection(), camera_view.Inverse()
-							);
+							auto mouse_ray
+								= MathFunctionLibrary::GetMouseRay(mouse_pos.x, mouse_pos.y, mViewportSize.x, mViewportSize.y, mEditorCamera.GetProjection(), camera_view);
 
-							auto distance = glm::distance(camera_view[0], {0, 0, 0});
-							auto point = RayCast::GetPointOnRay(mEditorCamera.GetView()[0], mouse_ray, distance);
+							glm::vec3 cameraPos = camera_view[0].xyz;
+							float distance = glm::distance(cameraPos, {0, 0, 0});
+							auto point = RayCast::GetPointOnRay(cameraPos, mouse_ray, distance);
 
 							auto relative = std::filesystem::relative(entry, Project::GetResourceDirectory());
 							auto metadata = mAssetManager->GetMetaData(relative);
@@ -657,11 +666,10 @@ namespace BHive
 							if (metadata)
 							{
 
-								auto handle = mAssetManager->GetHandle(metadata.AssetPath);
-								if (auto asset = mAssetManager->GetAsset(handle))
+								if (auto asset = mAssetManager->GetAsset(metadata.Handle))
 								{
 									if (auto factory = DragDropFactory::GetFactoryFromType(metadata.Type); factory && factory->CanCreate(metadata.Type))
-										factory->CreateFrom(asset, metadata.Name, mActiveWorld.get(), point);
+										factory->CreateFrom(asset, metadata.Name, mActiveWorld.get(), {point});
 								}
 							}
 						}
@@ -718,7 +726,7 @@ namespace BHive
 			ImGui::SetCursorPosX((width * .5f) - (3 * icon_size + spacing * 3.f));
 			ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 5.f);
 
-			if (ImGui::ImageButton("Viewport##PlayIcon", (ImTextureID)(uint64_t)*icon, {icon_size}, {0, 1}, {1, 0}))
+			if (ImGui::ImageButton("Viewport##PlayIcon", (ImTextureID)IImGuiTextureProvider::GetID(*icon), {icon_size}, {0, 1}, {1, 0}))
 			{
 				SubSystemContext::Get().GetSubSystem<Selection>().Clear();
 				if (running)
@@ -739,14 +747,14 @@ namespace BHive
 			ImGui::SameLine();
 
 			ImGui::BeginDisabled(!running);
-			if (ImGui::ImageButton("Viewport##PauseIcon", (ImTextureID)(uint64_t)*pause_icon, {icon_size}, {0, 1}, {1, 0}))
+			if (ImGui::ImageButton("Viewport##PauseIcon", (ImTextureID)IImGuiTextureProvider::GetID(*pause_icon), {icon_size}, {0, 1}, {1, 0}))
 			{
 				mActiveWorld->SetPaused(!paused);
 			}
 
 			ImGui::SameLine();
 
-			if (ImGui::ImageButton("Viewport##StepIcon", (ImTextureID)(uint64_t)*step, {icon_size}, {0, 1}, {1, 0}))
+			if (ImGui::ImageButton("Viewport##StepIcon", (ImTextureID)IImGuiTextureProvider::GetID(*step), {icon_size}, {0, 1}, {1, 0}))
 			{
 				mActiveWorld->Step();
 			}

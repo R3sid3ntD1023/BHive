@@ -25,8 +25,8 @@ namespace BHive
 			for (uint32_t r = 0; r < mGrid.Rows; r++)
 			{
 				FSpriteGenerator generator{{c, r}, mGrid.CellSize, {1, 1}};
-				// SpritePtr sprite = SpriteFactory::Create(mSource, generator);
-				// mSprites.emplace_back(sprite);
+				auto sprite = CreateRef<Sprite>(mSource, generator);
+				mSprites.emplace_back(sprite);
 			}
 		}
 	}
@@ -47,7 +47,7 @@ namespace BHive
 	void SpriteSheet::Serialize(Ar &ar)
 	{
 		Asset::SerializeBase(ar);
-		ar(MAKE_NVP(mSource), MAKE_NVP(mGrid), MAKE_NVP(mSprites));
+		ar(MAKE_NVP(mSource), MAKE_NVP(mGrid));
 		if constexpr (Ar::is_loading::value)
 			CreateSprites();
 	}
@@ -61,7 +61,7 @@ namespace BHive
 			BEGIN_REFLECT(SpriteSheet)
 			REFLECT_CONSTRUCTOR()
 			REFLECT_PROPERTY("Source", GetSource, SetSource)
-			REFLECT_PROPERTY("Grid", GetGrid, SetGrid) /* REFLECT_PROPERTY("Sprites", mSprites)*/;
+			REFLECT_PROPERTY("Grid", GetGrid, SetGrid);
 		}
 
 		rttr::type::register_wrapper_converter_for_base_classes<Ref<SpriteSheet>>();

@@ -1,6 +1,6 @@
 #include "AssetWindow.h"
 #include "asset/EditorAssetManager.h"
-#include "Inspectors/Inspect.h"
+#include "inspectors/Inspect.h"
 #include "core/profiler/ProfilerViewer.h"
 
 namespace BHive

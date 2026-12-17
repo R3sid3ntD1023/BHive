@@ -1,7 +1,9 @@
 #include "SpriteSheetEditor.h"
+#include "gfx/imgui/IImGuiProvider.h"
 #include "core/platform/Platform.h"
 #include "gfx/Texture.h"
 #include "gfx/imgui/IImGuiProvider.h"
+#include "gfx/sprite/Sprite.h"
 
 namespace BHive
 {
@@ -20,7 +22,7 @@ namespace BHive
 
 					if (source)
 					{
-						auto tex = source.As<Texture>();
+						auto tex = source.Get();
 						auto size = ImGui::GetContentRegionAvail();
 						auto texture_size = size * ImVec2{1, 1.f / tex->GetAspectRatio()};
 
@@ -80,16 +82,15 @@ namespace BHive
 			ImGui::TableNextRow();
 			ImGui::TableNextColumn();
 
-			for (auto &spriteHandle : sprites)
+			for (auto &sprite : sprites)
 			{
-				auto sprite = spriteHandle.As<Sprite>();
 				auto texture = sprite->GetSourceTexture();
 				auto mincoords = sprite->GetMinCoords();
 				auto maxcoords = sprite->GetMaxCoords();
 
 				ImGui::BeginGroup();
-				auto id = texture ? texture->GetRendererID() : 0;
-				ImGui::Image((ImTextureID)(uint64_t)(uint32_t)id, cell_size, {mincoords.x, maxcoords.y}, {maxcoords.x, mincoords.y});
+				if (texture)
+					ImGui::Image((ImTextureID)IImGuiTextureProvider::GetID(*texture.Get()), cell_size, {mincoords.x, maxcoords.y}, {maxcoords.x, mincoords.y});
 				ImGui::TextColored({1, .5f, 0, 1}, "Sprite %d", i);
 				ImGui::EndGroup();
 
@@ -111,20 +112,14 @@ namespace BHive
 		const auto ext = path.extension().string();
 		const auto name = path.stem().string();
 
-		auto &sprites = mAsset->GetSprites();
+		auto sprites = mAsset->GetSprites();
 		for (size_t i = 0; i < sprites.size(); i++)
 		{
-			auto sprite = sprites[i].As<Sprite>();
+			auto sprite = sprites[i];
 			auto filename = std::format("{}_{}{}", name, i, ext);
 			auto export_path = directory / filename;
 
-			if (!AssetSerializer::Export(&sprite, export_path))
-			{
-				LOG_TRACE("Failed to extract Sprite {}", filename);
-			}
-
-			LOG_TRACE("Extracted Sprite {}", filename);
-			manager->ImportAsset(export_path, sprite->get_type(), sprite->GetHandle());
+			manager->RegisterExternalAsset(sprite, filename);
 		}
 
 		LOG_TRACE("Extracted Sprites");

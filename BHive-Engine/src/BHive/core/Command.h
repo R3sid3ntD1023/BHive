@@ -18,7 +18,7 @@ namespace BHive
 namespace std
 {
 	template <>
-	struct hash<BHive::FCommand>
+	struct hash<BHive::FInputCommand>
 	{
 		size_t operator()(const BHive::FInputCommand &command) const { return hash<uint32_t>()(command.InKey) | hash<uint8_t>()(command.InMod); }
 	};

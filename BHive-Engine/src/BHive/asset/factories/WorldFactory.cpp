@@ -1,8 +1,10 @@
 #include "WorldFactory.h"
-#include "world/World.h"
+#include "runtime/World.h"
 
 namespace BHive
 {
+	rttr::type WorldFactory::GetAssetType() const { return rttr::type::get<World>(); }
+
 	Ref<Asset> WorldFactory::CreateNew()
 	{
 		auto asset = CreateRef<World>();

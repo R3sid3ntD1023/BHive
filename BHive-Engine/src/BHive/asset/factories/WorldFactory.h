@@ -7,6 +7,8 @@ namespace BHive
 	struct WorldFactory : public Factory
 	{
 		virtual Ref<Asset> CreateNew();
+		rttr::type GetAssetType() const override;
+		uint8_t GetCategory() const override { return 2; }
 
 		virtual bool CanCreateNew() const { return true; }
 

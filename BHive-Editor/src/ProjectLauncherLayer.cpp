@@ -4,6 +4,7 @@
 #include "core/platform/Platform.h"
 #include "core/threading/Threading.h"
 #include "gfx/Texture.h"
+#include "gfx/imgui/IImGuiProvider.h"
 #include "gui/Gui.h"
 #include "gui/ImGuiExtended.h"
 #include "importers/TextureImporter.h"
@@ -36,7 +37,10 @@ namespace BHive
 		{
 			auto snapshot_path = path.parent_path() / "snapshot.png";
 			if (std::filesystem::exists(snapshot_path))
-				mSnapshots[name] = TextureImporter::Import(snapshot_path);
+			{
+				auto t = TextureImporter::FromFile(snapshot_path);
+				mSnapshots[name] = TextureFactory::Create2D(t);
+			}
 		}
 	}
 
@@ -59,98 +63,106 @@ namespace BHive
 
 	void ProjectLauncherLayer::OnGuiRender()
 	{
-		static FProjectConfiguration project_configuration{"Untitled", "", "resources"};
-		ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoDocking;
-
-		const ImGuiViewport *viewport = ImGui::GetMainViewport();
-		ImGui::SetNextWindowPos(viewport->WorkPos);
-		ImGui::SetNextWindowSize(viewport->WorkSize);
-		ImGui::SetNextWindowViewport(viewport->ID);
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-		window_flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove;
-		window_flags |= ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
-
-		ImGui::Begin("ProjectLauncher", nullptr, window_flags);
-
-		ImGui::PopStyleVar(2);
-
-		// display recent projects
-		auto size = ImGui::GetContentRegionAvail().x;
-		float thumbnail_size = 256.f;
-
-		if (auto count = mSettings.mRecentProjectPaths.size())
+		if (mComplete)
+			return;
+		static FProjectConfiguration project_configuration{"Untitled", std::filesystem::current_path(), "resources"};
+		static bool popup_requested = true;
+		if (popup_requested)
 		{
-			int columns = floor(size / thumbnail_size);
+			ImGui::OpenPopup("Choose a Project");
+			popup_requested = false;
+		}
 
-			ImGui::BeginTable("##projectlauncher", columns);
-			ImGui::TableNextRow();
-			ImGui::TableNextColumn();
+		const auto *viewport = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos(viewport->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
+		ImGui::SetNextWindowSize({760.f, 560.f}, ImGuiCond_Appearing);
+		if (!ImGui::BeginPopupModal("Choose a Project", nullptr, ImGuiWindowFlags_NoResize))
+			return;
 
+		ImGui::TextUnformatted("Create a project or open one of your recent projects.");
+		if (ImGui::Button("Create New Project"))
+			mCreateProject = true;
+		ImGui::SameLine();
+		if (ImGui::Button("Open Project..."))
+		{
+			if (auto path = Platform::OpenFile(Project::GetFileFilter()))
+				OpenProject(path);
+		}
+
+		ImGui::Separator();
+		ImGui::TextUnformatted("Recent Projects");
+		const float tile_width = 196.f;
+		const float image_height = 112.f;
+		const int columns = std::max(1, (int)(ImGui::GetContentRegionAvail().x / tile_width));
+		if (ImGui::BeginTable("##recent-projects", columns, ImGuiTableFlags_SizingStretchSame))
+		{
 			for (auto &[name, path] : mSettings.mRecentProjectPaths)
 			{
+				ImGui::TableNextColumn();
+				ImGui::PushID(path.string().c_str());
 				bool clicked = false;
-
-				if (mSnapshots.contains(name))
-				{
-					clicked = ImGui::ImageButton(name.c_str(), (ImTextureID)(uint64_t)(uint32_t)*mSnapshots.at(name), {thumbnail_size}, {0, 1}, {1, 0});
-				}
+				if (auto snapshot = mSnapshots.find(name); snapshot != mSnapshots.end())
+					clicked = ImGui::ImageButton("##thumbnail", (ImTextureID)IImGuiTextureProvider::GetID(*snapshot->second), {tile_width - 12.f, image_height}, {0, 1}, {1, 0});
 				else
-				{
-					clicked = ImGui::Button(name.c_str(), thumbnail_size);
-				}
+					clicked = ImGui::Button("No Preview", {tile_width - 12.f, image_height});
 
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", path.string().c_str());
 				if (clicked)
 					OpenProject(path);
-
-				ImGui::TableNextColumn();
+				ImGui::SetCursorPosY(ImGui::GetCursorPosY() - image_height - ImGui::GetStyle().ItemSpacing.y);
+				ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 8.f);
+				ImGui::TextUnformatted(name.c_str());
+				ImGui::PopID();
 			}
-
 			ImGui::EndTable();
 		}
 
-		Inspect::get().inspect("Project Name", project_configuration, project_configuration.Name, false, false);
-		Inspect::get().inspect("Project Directory", project_configuration, project_configuration.ProjectDirectory, false, false);
-		Inspect::get().inspect("Resource Directory", project_configuration, project_configuration.ResourcesDirectory, false, false);
-
-		if (ImGui::Button("Create"))
+		if (mCreateProject)
 		{
-			CreateProject(project_configuration, mMessage);
-		}
-
-		ImGui::SameLine();
-
-		if (ImGui::Button("Open"))
-		{
-			if (auto info = Platform::OpenFile(Project::GetFileFilter()))
+			ImGui::Separator();
+			ImGui::TextUnformatted("New Project");
+			Inspect::get().inspect("Project Name", project_configuration, project_configuration.Name, false, false);
+			Inspect::get().inspect("Project Directory", project_configuration, project_configuration.ProjectDirectory, false, false);
+			Inspect::get().inspect("Resource Directory", project_configuration, project_configuration.ResourcesDirectory, false, false);
+			if (ImGui::Button("Create##project"))
+				CreateProject(project_configuration, mMessage);
+			ImGui::SameLine();
+			if (ImGui::Button("Cancel##project"))
 			{
-				OpenProject(info);
+				mCreateProject = false;
+				mMessage.clear();
 			}
 		}
+		if (!mMessage.empty())
+			ImGui::TextUnformatted(mMessage.c_str());
 
-		ImGui::TextUnformatted(mMessage.c_str());
-
-		ImGui::End();
+		ImGui::EndPopup();
 	}
 
 	void ProjectLauncherLayer::OpenProject(const std::filesystem::path &path)
 	{
 		const auto file_name = path.stem().string();
 		mSettings.mRecentProjectPaths[file_name] = path;
+		if (!Project::LoadProject(path) || !Project::GetActive())
+		{
+			mMessage = "Could not open project: " + path.string();
+			return;
+		}
 
-		// Thread::Dispatch(
-		// 	[=]()
-		// 	{
-		// 		Project::LoadProject(path);
-
-		// 		auto &app = Application::Get();
-		// 		app.PopLayer(this);
-		// 		app.PushLayer<EditorLayer>();
-		// 	});
+		OnProjectSelected.invoke();
+		ImGui::CloseCurrentPopup();
+		mComplete = true;
 	}
 
 	void ProjectLauncherLayer::CreateProject(const FProjectConfiguration &config, std::string &message)
 	{
+		if (config.Name.empty() || config.ProjectDirectory.empty())
+		{
+			message = "Project name and directory are required";
+			return;
+		}
+
 		auto path = config.ProjectDirectory / (config.Name + Project::GetExtension());
 		if (std::filesystem::exists(path))
 		{
@@ -158,15 +170,24 @@ namespace BHive
 			return;
 		}
 
-		if (!std::filesystem::exists(config.ProjectDirectory))
+		std::error_code error;
+		std::filesystem::create_directories(config.ProjectDirectory, error);
+		if (!error)
+			std::filesystem::create_directories(config.ProjectDirectory / config.ResourcesDirectory, error);
+		if (error)
 		{
-			std::filesystem::create_directory(config.ProjectDirectory);
+			message = "Could not create project directory: " + error.message();
+			return;
 		}
 
-		if (Project::SaveProject(config))
+		Project::New(config);
+		if (!Project::SaveProject())
 		{
-			message = "Created Project";
+			message = "Could not save project";
+			return;
 		}
+
+		OpenProject(path);
 	}
 
 } // namespace BHive

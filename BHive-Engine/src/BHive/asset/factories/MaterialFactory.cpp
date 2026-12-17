@@ -1,11 +1,15 @@
-#include "material/Material.h"
+#include "gfx/material/Material.h"
 #include "MaterialFactory.h"
-#include "material/StandardMaterial.h"
-#include "material/LambertMaterial.h"
-#include "material/EmissiveMaterial.h"
+#include "gfx/material/StandardMaterial.h"
+#include "gfx/material/LambertMaterial.h"
+#include "gfx/material/EmissiveMaterial.h"
 
 namespace BHive
 {
+	rttr::type StandardMaterialFactory::GetAssetType() const { return rttr::type::get<StandardMaterial>(); }
+	rttr::type LambertMaterialFactory::GetAssetType() const { return rttr::type::get<LambertMaterial>(); }
+	rttr::type EmissiveMaterialFactory::GetAssetType() const { return rttr::type::get<EmissiveMaterial>(); }
+
 	Ref<Asset> StandardMaterialFactory::CreateNew()
 	{
 		auto material = CreateRef<StandardMaterial>();

@@ -3,6 +3,8 @@
 
 namespace BHive
 {
+	rttr::type PhysicsMaterialFactory::GetAssetType() const { return rttr::type::get<PhysicsMaterial>(); }
+
 	Ref<Asset> PhysicsMaterialFactory::CreateNew()
 	{
 		auto pm = CreateRef<PhysicsMaterial>();

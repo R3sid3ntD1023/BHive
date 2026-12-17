@@ -1,6 +1,5 @@
 #pragma once
 
-#include "asset/TAssetHandler.h"
 #include "gfx/animation/SkeletalAnimation.h"
 #include "inspectors/Inspect.h"
 #include "runtime/animation/anim_graph/nodes/AnimGraphNodeBase.h"

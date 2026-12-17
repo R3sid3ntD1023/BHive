@@ -28,7 +28,7 @@ namespace BHive
 		}
 	}
 
-	void PrefabEditor::OnSetContext(const Ref<Prefab> &asset)
+	void PrefabEditor::OnSetContext(Ref<Prefab> asset)
 	{
 		mSceneHierarchy.SetContext(asset->GetInstance());
 	}

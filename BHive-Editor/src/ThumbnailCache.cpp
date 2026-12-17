@@ -1,34 +1,40 @@
 #include "ThumbnailCache.h"
 #include "asset/EditorAssetManager.h"
 #include "gfx/factories/TextureFactory.h"
+#include "importers/TextureImporter.h"
 
 namespace BHive
 {
 
 	ThumbnailCache::ThumbnailCache()
 	{
-		mCache["FolderIcon"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/non_empty_folder.png");
-		mCache["FolderIconEmpty"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/empty_folder.png");
-		mCache["Invalid"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/invalid.png");
-		mCache["PlayIcon"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/PlayButton.png");
-		mCache["PauseIcon"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/PauseButton.png");
-		mCache["StepIcon"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/StepButton.png");
-		mCache["StopIcon"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/StopButton.png");
+		mCache["FolderIcon"] = EDITOR_RESOURCE_PATH "icons/non_empty_folder.png";
+		mCache["FolderIconEmpty"] = EDITOR_RESOURCE_PATH "icons/empty_folder.png";
+		mCache["Invalid"] = EDITOR_RESOURCE_PATH "icons/invalid.png";
+		mCache["PlayIcon"] = EDITOR_RESOURCE_PATH "icons/PlayButton.png";
+		mCache["PauseIcon"] = EDITOR_RESOURCE_PATH "icons/PauseButton.png";
+		mCache["StepIcon"] = EDITOR_RESOURCE_PATH "icons/StepButton.png";
+		mCache["StopIcon"] = EDITOR_RESOURCE_PATH "icons/StopButton.png";
 
 		// asset icons
-		mAssetIconCache["BDRFMaterial"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/material.png");
-		mAssetIconCache["StaticMesh"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/static_mesh.png");
-		mAssetIconCache["SkeletalMesh"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/skeletal_mesh.png");
-		mAssetIconCache["Skeleton"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/skeleton.png");
-		mAssetIconCache["SkeletalAnimation"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/animation.png");
-		mAssetIconCache["Texture2D"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/texture_2d.png");
-		mAssetIconCache["World"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/world.png");
-		mAssetIconCache["AnimGraph"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/graph.png");
+		mCache["Material"] = EDITOR_RESOURCE_PATH "icons/material.png";
+		mCache["StaticMesh"] = EDITOR_RESOURCE_PATH "icons/static_mesh.png";
+		mCache["SkeletalMesh"] = EDITOR_RESOURCE_PATH "icons/skeletal_mesh.png";
+		mCache["Skeleton"] = EDITOR_RESOURCE_PATH "icons/skeleton.png";
+		mCache["SkeletalAnimation"] = EDITOR_RESOURCE_PATH "icons/animation.png";
+		mCache["Texture2D"] = EDITOR_RESOURCE_PATH "icons/texture_2d.png";
+		mCache["World"] = EDITOR_RESOURCE_PATH "icons/world.png";
+		mCache["AnimGraph"] = EDITOR_RESOURCE_PATH "icons/graph.png";
 
-		mAssetIconCache["PointLight"] = TextureImporter::FromFile(EDITOR_RESOURCE_PATH "icons/pointlight.png");
+		mCache["PointLight"] = EDITOR_RESOURCE_PATH "icons/pointlight.png";
 	}
 
-	TexturePtr ThumbnailCache::Get(const std::filesystem::path &path)
+	Ref<Texture2D> ThumbnailCache::Get(const std::string &name)
+	{
+		return GetFromPath(name);
+	}
+
+	Ref<Texture2D> ThumbnailCache::GetFromPath(const std::filesystem::path &path)
 	{
 		auto name = path.filename().string();
 		auto hash = std::hash<std::string>{}(name);
@@ -36,23 +42,14 @@ namespace BHive
 		if (mLoadedIcons.contains(hash))
 			return mLoadedIcons.at(hash);
 
-		auto texture = TextureImporter::FromFile(path);
-		TextureImporter::Resize(texture, {64, 64});
-		mCache.emplace(name, texture);
-
-		mLoadedIcons.emplace(hash, TextureFactory::Create2D(texture));
-
-		return mLoadedIcons.at(hash);
-	}
-
-	TexturePtr ThumbnailCache::GetAssetIcon(const std::string &type_name)
-	{
-		auto hash = std::hash<std::string>{}(type_name);
-
-		if (mLoadedIcons.contains(hash))
+		auto imp = path.is_absolute() ? path : mCache[name];
+		auto texture = TextureImporter::FromFile(imp);
+		if (texture.Data.GetSize())
+		{
+			TextureImporter::Resize(texture, {64, 64});
+			mLoadedIcons.emplace(hash, TextureFactory::Create2D(texture));
 			return mLoadedIcons.at(hash);
-		mLoadedIcons.emplace(hash, TextureFactory::Create2D(mAssetIconCache[type_name]));
-
-		return mLoadedIcons.at(hash);
+		}
+		return nullptr;
 	}
 } // namespace BHive

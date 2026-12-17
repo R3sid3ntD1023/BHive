@@ -4,6 +4,10 @@
 #include "gfx/mesh/SkeletalMesh.h"
 #include "gfx/mesh/StaticMesh.h"
 #include "gfx/renderers/SceneRenderer.h"
+#include "gfx/renderers/Renderer.h"
+#include "gfx/renderers/Lights.h"
+#include "gfx/imgui/IImGuiProvider.h"
+#include "core/Time.h"
 
 namespace BHive
 {
@@ -13,11 +17,12 @@ namespace BHive
 
 		mSceneRenderer = CreateRef<SceneRenderer>();
 		mSceneRenderer->Init({300, 300});
+		mController.SetCamera(&mCamera);
 	}
 
 	void MeshEditor::OnUpdateContent()
 	{
-		mCamera.ProcessInput();
+		mController.Update(Time::DeltaTime());
 
 		if ((mViewportPanelSize.x != mViewportSize.x || mViewportPanelSize.y != mViewportSize.y) && mViewportPanelSize.x != 0 && mViewportPanelSize.y != 0)
 		{
@@ -26,21 +31,23 @@ namespace BHive
 			mSceneRenderer->Resize(mViewportPanelSize);
 		}
 
-		mSceneRenderer->Begin(&mCamera, mCamera.GetView());
-		mSceneRenderer->SubmitCommand([]() { LineRenderer::DrawGrid(FGrid{.color = 0xffffffff, .stepcolor = 0xffffffff}); });
-		mSceneRenderer->SubmitLight(FDirectionalLightCreateInfo{.Color = {1, 1, 1}, .Direction = {0, 0, -1}});
+		mSceneRenderer->Begin(mCamera.GetProjection(), mCamera.GetView());
+		Renderer::Get().Line.DrawGrid(FGrid{.color = 0xffffffff, .stepcolor = 0xffffffff});
+		DirectionalLight light;
+		light.SetColor(FColor::White).SetDirection({0, 0, -1}).SetIntensity(1.f);
+		mSceneRenderer->Submit(light);
 
-		FMeshInfo info{};
+		FMeshSubmissionRequest info{};
 		if (auto skeletal_mesh = Cast<SkeletalMesh>(mAsset))
 		{
 			info.Mesh = skeletal_mesh;
-			info.Materials = skeletal_mesh->GetMaterialTable();
-			info.Bones.Bones = skeletal_mesh->GetDefaultPose()->GetTransformsJointSpace();
+			// info.Materials = mMaterials;
+			info.BoneTransforms = skeletal_mesh->GetDefaultPose()->GetTransformsJointSpace();
 		}
 		else if (auto static_mesh = Cast<StaticMesh>(mAsset))
 		{
 			info.Mesh = static_mesh;
-			info.Materials = static_mesh->GetMaterialTable();
+			// info.Materials = mMaterials;
 		}
 
 		mSceneRenderer->SubmitMesh(info);
@@ -52,14 +59,14 @@ namespace BHive
 		ImGui::TableNextRow();
 		ImGui::TableNextColumn();
 
-		auto texture = mSceneRenderer->GetColorAttachment();
+		auto texture = mSceneRenderer->GetOutput();
 
 		if (ImGui::BeginChild("##viewer", {0, 0}, ImGuiChildFlags_ResizeY))
 		{
 			auto size = ImGui::GetContentRegionAvail();
 
 			if (texture)
-				ImGui::Image((ImTextureID)(uint64_t)(uint32_t)*texture, size, {0, 1}, {1, 0});
+				ImGui::Image((ImTextureID)IImGuiTextureProvider::GetID(*texture), size, {0, 1}, {1, 0});
 
 			mViewportPanelSize = {size.x, size.y};
 		}
@@ -73,8 +80,4 @@ namespace BHive
 		ImGui::EndTable();
 	}
 
-	void MeshEditor::OnEvent(Event &event)
-	{
-		mCamera.OnEvent(event);
-	}
 } // namespace BHive

@@ -3,6 +3,8 @@
 
 namespace BHive
 {
+	rttr::type InputContextFactory::GetAssetType() const { return rttr::type::get<InputContext>(); }
+
 	Ref<Asset> InputContextFactory::CreateNew()
 	{
 		auto ic = CreateRef<InputContext>();

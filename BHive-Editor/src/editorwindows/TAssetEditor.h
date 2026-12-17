@@ -1,6 +1,5 @@
 #pragma once
 
-#include "asset/AssetFactory.h"
 #include "asset/AssetManager.h"
 #include "asset/EditorAssetManager.h"
 #include "AssetEditor.h"
@@ -28,13 +27,13 @@ namespace BHive
 
 			if (mAsset)
 			{
-				mCurrentSavePath = Project::GetResourceDirectory() / metadata.AssetPath;
+				mCurrentSavePath = manager->GetFilePath(metadata.Handle);
 				mLabel = metadata.Name;
 				OnSetContext(mAsset);
 			}
 		}
 
-		virtual void OnSetContext(const Ref<T> &asset) {}
+		virtual void OnSetContext(Ref<T> asset) {}
 
 		virtual void OnUpdateContent() override
 		{

@@ -1,5 +1,6 @@
 #include "core/Application.h"
 #include "core/EntryPoint.h"
+#include "EditorLayer.h"
 #include "ProjectLauncherLayer.h"
 #include "project/Project.h"
 #include <mini/ini.h>
@@ -16,13 +17,11 @@ namespace BHive
 		{
 
 			if (spec.CommandLine.Count > 1)
-			{
 				Project::LoadProject(spec.CommandLine[1]);
-			}
-			else
-			{
+
+			PushLayer<EditorLayer>();
+			if (spec.CommandLine.Count <= 1)
 				PushLayer<ProjectLauncherLayer>();
-			}
 		}
 
 		~BHiveEditor() {}

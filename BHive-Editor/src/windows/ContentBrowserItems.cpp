@@ -1,6 +1,7 @@
 #include "ContentBrowserItems.h"
 #include "gui/ImGuiExtended.h"
-#include "gfx/textures/Texture2D.h"
+#include "gfx/Texture.h"
+#include "gfx/imgui/IImGuiProvider.h"
 
 namespace BHive
 {
@@ -26,7 +27,7 @@ namespace BHive
 
 		auto drawlist = ImGui::GetWindowDrawList();
 		drawlist->AddRectFilled(rect.Min, rect.Max, frame_color);
-		drawlist->AddImage((ImTextureID)(uint64_t)(uint32_t)*texture, rect.Min, rect.Min + ImVec2{size.y, size.y}, {0, 1}, {1, 0}, color);
+		drawlist->AddImage((ImTextureID)IImGuiTextureProvider::GetID(*texture), rect.Min, rect.Min + ImVec2{size.y, size.y}, {0, 1}, {1, 0}, color);
 		drawlist->AddText({rect.Min.x + size.y + GImGui->Style.FramePadding.x, rect.Min.y}, IM_COL32_WHITE, label.c_str());
 
 		return pressed;
@@ -70,7 +71,7 @@ namespace BHive
 		const bool directory = IsDirectory();
 		const auto path = mEntry.path();
 		const auto name = path.stem().string();
-		const auto icon = (ImTextureID)(uint64_t)(uint32_t)*texture;
+		const auto icon = (ImTextureID)IImGuiTextureProvider::GetID(*texture);
 
 		bool clicked = ImGui::Selectable("##entry", selected, ImGuiSelectableFlags_SelectOnClick | ImGuiSelectableFlags_AllowDoubleClick, size);
 
