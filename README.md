@@ -14,6 +14,12 @@ A game engine created for educational purposes to learn how game frameworks and 
 <li>CMake</li>
 <li>Vulkan for Shaders</li>
 
+## Editor icons
+
+Register editor icons in `EditorLayer::OnAttach` using `ThumbnailCache::RegisterIcon`.
+Asset types use their own registered icon or the nearest registered base-type icon;
+unregistered types use the generic file icon.
+
 ## Screenshots
 <details>
 <summary>Screenshots</summary>

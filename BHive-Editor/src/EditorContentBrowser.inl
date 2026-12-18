@@ -191,7 +191,9 @@ namespace BHive
 			auto handle = asset_manager->GetHandle(relative);
 			if (auto type = AssetManager::GetAssetType(handle))
 			{
-				texture = thumbnail_cache.Get(type.get_name().data());
+				texture = thumbnail_cache.GetForAssetType(type);
+				if (!texture)
+					texture = thumbnail_cache.Get("File");
 			}
 		}
 

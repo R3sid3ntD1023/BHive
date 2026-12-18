@@ -14,6 +14,8 @@
 #include "gfx/renderers/Renderer.h"
 #include "gfx/imgui/IImGuiProvider.h"
 #include "gfx/Texture.h"
+#include "gfx/factories/MeshFactory.h"
+#include "gfx/material/StandardMaterial.h"
 #include "gui/ImGuiExtended.h"
 #include "gui/PayloadHelpers.h"
 #include "inspectors/Inspect.h"
@@ -76,7 +78,36 @@ namespace BHive
 		float aspect = size.x / (float)size.y;
 		mEditorCamera = EditorCamera(45.f, aspect, 0.001f, 5000.f);
 		AddSubSystem<Selection>();
-		AddSubSystem<ThumbnailCache>();
+		auto &icons = AddSubSystem<ThumbnailCache>();
+		icons.RegisterIcon("FolderIcon", EDITOR_RESOURCE_PATH "icons/non_empty_folder.png");
+		icons.RegisterIcon("FolderIconEmpty", EDITOR_RESOURCE_PATH "icons/empty_folder.png");
+		icons.RegisterIcon("Invalid", EDITOR_RESOURCE_PATH "icons/invalid.png");
+		icons.RegisterIcon("File", EDITOR_RESOURCE_PATH "icons/FileIcon.png");
+		icons.RegisterIcon("PlayIcon", EDITOR_RESOURCE_PATH "icons/PlayIcon.png");
+		icons.RegisterIcon("PauseIcon", EDITOR_RESOURCE_PATH "icons/PauseIcon.png");
+		icons.RegisterIcon("StepIcon", EDITOR_RESOURCE_PATH "icons/StepIcon.png");
+		icons.RegisterIcon("StopIcon", EDITOR_RESOURCE_PATH "icons/StopIcon.png");
+		icons.RegisterIcon("PointLight", EDITOR_RESOURCE_PATH "icons/pointlight.png");
+
+		icons.RegisterIcon("Material", EDITOR_RESOURCE_PATH "icons/material.png");
+		icons.RegisterIcon("BaseMesh", EDITOR_RESOURCE_PATH "icons/static_mesh.png");
+		icons.RegisterIcon("StaticMesh", EDITOR_RESOURCE_PATH "icons/static_mesh.png");
+		icons.RegisterIcon("SkeletalMesh", EDITOR_RESOURCE_PATH "icons/skeletal_mesh.png");
+		icons.RegisterIcon("Skeleton", EDITOR_RESOURCE_PATH "icons/skeleton.png");
+		icons.RegisterIcon("SkeletalAnimation", EDITOR_RESOURCE_PATH "icons/animation.png");
+		icons.RegisterIcon("Texture2D", EDITOR_RESOURCE_PATH "icons/texture_2d.png");
+		icons.RegisterIcon("TextureCube", EDITOR_RESOURCE_PATH "icons/texture_cube.png");
+		icons.RegisterIcon("World", EDITOR_RESOURCE_PATH "icons/world.png");
+		icons.RegisterIcon("AnimGraph", EDITOR_RESOURCE_PATH "icons/graph.png");
+		icons.RegisterIcon("TerrainAsset", EDITOR_RESOURCE_PATH "icons/world.png");
+		icons.RegisterIcon("AudioSource", EDITOR_RESOURCE_PATH "icons/FileIcon.png");
+		icons.RegisterIcon("BehaviorTreeAsset", EDITOR_RESOURCE_PATH "icons/graph.png");
+		icons.RegisterIcon("Prefab", EDITOR_RESOURCE_PATH "icons/static_mesh.png");
+		icons.RegisterIcon("PhysicsMaterial", EDITOR_RESOURCE_PATH "icons/material.png");
+		icons.RegisterIcon("InputContext", EDITOR_RESOURCE_PATH "icons/FileIcon.png");
+		icons.RegisterIcon("Sprite", EDITOR_RESOURCE_PATH "icons/texture_2d.png");
+		icons.RegisterIcon("SpriteSheet", EDITOR_RESOURCE_PATH "icons/texture_2d.png");
+		icons.RegisterIcon("FlipBook", EDITOR_RESOURCE_PATH "icons/animation.png");
 		AddSubSystem<ImWindowSystem>().ConstructWindow<ImLogWindow>();
 
 		SetupDefaultCommands();
@@ -550,6 +581,14 @@ namespace BHive
 		mContentBrowser->SetBaseDirectory(resource_directory);
 		mAssetManager = CreateRef<EditorAssetManager>(resource_directory);
 		AssetManager::SetAssetManager(mAssetManager.get());
+
+		// DinoIsland's runtime supplies these in-memory assets before loading its world.
+		if (project_name == "DinoIsland")
+		{
+			mAssetManager->RegisterAsset(CreateSphere(1.f), "Sphere", UUID("00000000-0000-0000-0000-000000000001"));
+			mAssetManager->RegisterAsset(CreateRef<StandardMaterial>(), "StandardMaterial", UUID("00000000-0000-0000-0000-000000000002"));
+			mAssetManager->RegisterAsset(CreatePlane(2000, 2000, 200), "Plane", UUID("00000000-0000-0000-0000-000000000003"));
+		}
 
 		if (!LoadProjectLibrary(module_path.string()))
 			return;

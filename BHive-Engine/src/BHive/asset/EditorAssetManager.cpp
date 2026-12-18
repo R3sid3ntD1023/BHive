@@ -476,7 +476,11 @@ namespace BHive
 	{
 		auto name = std::filesystem::path(metaData.Name);
 		if (!metaData.SourcePath.empty() && name.parent_path().empty())
-			return GetDirectory() / name / (name.filename().string() + ".asset");
+		{
+			auto nestedPath = GetDirectory() / name / (name.filename().string() + ".asset");
+			if (std::filesystem::exists(nestedPath))
+				return nestedPath;
+		}
 
 		return GetAssetPath(metaData.Name);
 	}

@@ -9,13 +9,15 @@ namespace BHive
 	class ThumbnailCache
 	{
 	public:
-		ThumbnailCache();
+		ThumbnailCache() = default;
 
+		void RegisterIcon(const std::string &name, const std::filesystem::path &path);
 		Ref<Texture2D> Get(const std::string &name);
+		Ref<Texture2D> GetForAssetType(rttr::type type);
 		Ref<Texture2D> GetFromPath(const std::filesystem::path &path);
 
 	private:
 		std::unordered_map<std::string, std::filesystem::path> mCache;
-		std::unordered_map<uint64_t, Ref<Texture2D>> mLoadedIcons;
+		std::unordered_map<std::filesystem::path, Ref<Texture2D>> mLoadedIcons;
 	};
 } // namespace BHive

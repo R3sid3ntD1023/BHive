@@ -1,54 +1,53 @@
 #include "ThumbnailCache.h"
-#include "asset/EditorAssetManager.h"
 #include "gfx/factories/TextureFactory.h"
 #include "importers/TextureImporter.h"
 
 namespace BHive
 {
 
-	ThumbnailCache::ThumbnailCache()
+	void ThumbnailCache::RegisterIcon(const std::string &name, const std::filesystem::path &path)
 	{
-		mCache["FolderIcon"] = EDITOR_RESOURCE_PATH "icons/non_empty_folder.png";
-		mCache["FolderIconEmpty"] = EDITOR_RESOURCE_PATH "icons/empty_folder.png";
-		mCache["Invalid"] = EDITOR_RESOURCE_PATH "icons/invalid.png";
-		mCache["PlayIcon"] = EDITOR_RESOURCE_PATH "icons/PlayButton.png";
-		mCache["PauseIcon"] = EDITOR_RESOURCE_PATH "icons/PauseButton.png";
-		mCache["StepIcon"] = EDITOR_RESOURCE_PATH "icons/StepButton.png";
-		mCache["StopIcon"] = EDITOR_RESOURCE_PATH "icons/StopButton.png";
-
-		// asset icons
-		mCache["Material"] = EDITOR_RESOURCE_PATH "icons/material.png";
-		mCache["StaticMesh"] = EDITOR_RESOURCE_PATH "icons/static_mesh.png";
-		mCache["SkeletalMesh"] = EDITOR_RESOURCE_PATH "icons/skeletal_mesh.png";
-		mCache["Skeleton"] = EDITOR_RESOURCE_PATH "icons/skeleton.png";
-		mCache["SkeletalAnimation"] = EDITOR_RESOURCE_PATH "icons/animation.png";
-		mCache["Texture2D"] = EDITOR_RESOURCE_PATH "icons/texture_2d.png";
-		mCache["World"] = EDITOR_RESOURCE_PATH "icons/world.png";
-		mCache["AnimGraph"] = EDITOR_RESOURCE_PATH "icons/graph.png";
-
-		mCache["PointLight"] = EDITOR_RESOURCE_PATH "icons/pointlight.png";
+		mCache.insert_or_assign(name, path);
 	}
 
 	Ref<Texture2D> ThumbnailCache::Get(const std::string &name)
 	{
-		return GetFromPath(name);
+		auto it = mCache.find(name);
+		return it != mCache.end() ? GetFromPath(it->second) : nullptr;
+	}
+
+	Ref<Texture2D> ThumbnailCache::GetForAssetType(rttr::type type)
+	{
+		auto icon = mCache.find(type.get_name().to_string());
+		if (icon != mCache.end())
+			return GetFromPath(icon->second);
+
+		auto best = rttr::type::get<void>();
+		for (auto base : type.get_base_classes())
+		{
+			auto candidate = mCache.find(base.get_name().to_string());
+			if (candidate != mCache.end() && (best == rttr::type::get<void>() || base.is_derived_from(best)))
+			{
+				best = base;
+				icon = candidate;
+			}
+		}
+
+		return icon != mCache.end() ? GetFromPath(icon->second) : nullptr;
 	}
 
 	Ref<Texture2D> ThumbnailCache::GetFromPath(const std::filesystem::path &path)
 	{
-		auto name = path.filename().string();
-		auto hash = std::hash<std::string>{}(name);
+		auto key = std::filesystem::absolute(path).lexically_normal();
 
-		if (mLoadedIcons.contains(hash))
-			return mLoadedIcons.at(hash);
+		if (auto it = mLoadedIcons.find(key); it != mLoadedIcons.end())
+			return it->second;
 
-		auto imp = path.is_absolute() ? path : mCache[name];
-		auto texture = TextureImporter::FromFile(imp);
+		auto texture = TextureImporter::FromFile(key);
 		if (texture.Data.GetSize())
 		{
 			TextureImporter::Resize(texture, {64, 64});
-			mLoadedIcons.emplace(hash, TextureFactory::Create2D(texture));
-			return mLoadedIcons.at(hash);
+			return mLoadedIcons.emplace(key, TextureFactory::Create2D(texture)).first->second;
 		}
 		return nullptr;
 	}
