@@ -54,15 +54,10 @@ namespace BHive
 				ImGui::EndPopup();
 			}
 
-			ImGui::PushStyleColor(ImGuiCol_Button, 0xff4cb024);
-			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, 0xff67da38);
-
 			if (ImGui::Button("+ Add"))
 			{
 				ImGui::OpenPopup(CREATE_ASSET_MENU_NAME);
 			}
-
-			ImGui::PopStyleColor(2);
 
 			if (ImGui::BeginPopup(CREATE_ASSET_MENU_NAME))
 			{

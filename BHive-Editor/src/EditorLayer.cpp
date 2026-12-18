@@ -680,10 +680,10 @@ namespace BHive
 		auto &thumbnail_cache = GetSubSystem<ThumbnailCache>();
 
 		// icons
-		auto play_icon = thumbnail_cache.Get("PlayIcon");
-		auto stop_icon = thumbnail_cache.Get("StopIcon");
-		auto pause = thumbnail_cache.Get("PauseIcon");
-		auto step = thumbnail_cache.Get("StepIcon");
+		auto play_icon = thumbnail_cache.GetIcon("PlayButton");
+		auto stop_icon = thumbnail_cache.GetIcon("StopButton");
+		auto pause = thumbnail_cache.GetIcon("PauseButton");
+		auto step = thumbnail_cache.GetIcon("StepButton");
 
 		const bool running = mActiveWorld->IsRunning();
 		const bool paused = mActiveWorld->IsPaused();

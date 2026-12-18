@@ -7,25 +7,28 @@ namespace BHive
 
 	ThumbnailCache::ThumbnailCache()
 	{
-		mCache["FolderIcon"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/non_empty_folder.png");
-		mCache["FolderIconEmpty"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/empty_folder.png");
-		mCache["Invalid"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/invalid.png");
-		mCache["PlayIcon"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/PlayButton.png");
-		mCache["PauseIcon"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/PauseButton.png");
-		mCache["StepIcon"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/StepButton.png");
-		mCache["StopIcon"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/StopButton.png");
+		for (const char *icon_name : {
+				 "DirectoryIcon", "FileIcon", "PauseButton", "PlayButton", "SimulateButton", "StepButton", "StopButton",
+				 "animation", "empty_folder", "font", "graph", "invalid", "material", "non_empty_folder", "pointlight",
+				 "skeletal_mesh", "skeleton", "static_mesh", "texture_2d", "texture_cube", "world"})
+		{
+			auto path = std::filesystem::path(EDITOR_RESOURCE_PATH) / "icons" / (std::string(icon_name) + ".png");
+			mIconCache.emplace(icon_name, TextureLoader::Import(path));
+		}
 
 		// asset icons
-		mAssetIconCache["BDRFMaterial"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/material.png");
-		mAssetIconCache["StaticMesh"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/static_mesh.png");
-		mAssetIconCache["SkeletalMesh"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/skeletal_mesh.png");
-		mAssetIconCache["Skeleton"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/skeleton.png");
-		mAssetIconCache["SkeletalAnimation"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/animation.png");
-		mAssetIconCache["Texture2D"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/texture_2d.png");
-		mAssetIconCache["World"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/world.png");
-		mAssetIconCache["AnimGraph"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/graph.png");
+		mAssetIconCache["BDRFMaterial"] = GetIcon("material");
+		mAssetIconCache["StaticMesh"] = GetIcon("static_mesh");
+		mAssetIconCache["SkeletalMesh"] = GetIcon("skeletal_mesh");
+		mAssetIconCache["Skeleton"] = GetIcon("skeleton");
+		mAssetIconCache["SkeletalAnimation"] = GetIcon("animation");
+		mAssetIconCache["Texture2D"] = GetIcon("texture_2d");
+		mAssetIconCache["TextureCube"] = GetIcon("texture_cube");
+		mAssetIconCache["Font"] = GetIcon("font");
+		mAssetIconCache["World"] = GetIcon("world");
+		mAssetIconCache["AnimGraph"] = GetIcon("graph");
 
-		mAssetIconCache["PointLight"] = TextureLoader::Import(EDITOR_RESOURCE_PATH "icons/pointlight.png");
+		mAssetIconCache["PointLight"] = GetIcon("pointlight");
 	}
 
 	const Ref<Texture2D> &ThumbnailCache::Get(const std::filesystem::path &path)
@@ -39,6 +42,11 @@ namespace BHive
 		mCache.emplace(name, texture);
 
 		return mCache.at(name);
+	}
+
+	const Ref<Texture2D> &ThumbnailCache::GetIcon(const std::string &icon_name) const
+	{
+		return mIconCache.at(icon_name);
 	}
 
 	const Ref<Texture2D> &ThumbnailCache::GetAssetIcon(const std::string &type_name)

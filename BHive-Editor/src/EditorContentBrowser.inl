@@ -211,7 +211,7 @@ namespace BHive
 			if (std::filesystem::is_directory(path))
 			{
 				bool is_empty = std::filesystem::is_empty(path);
-				return thumbnail_cache.Get(is_empty ? "FolderIconEmpty" : "FolderIcon");
+				return thumbnail_cache.GetIcon(is_empty ? "empty_folder" : "non_empty_folder");
 			}
 
 			auto ext = path.extension().string();
@@ -222,7 +222,7 @@ namespace BHive
 			}
 
 			if (!texture)
-				texture = thumbnail_cache.Get("Invalid");
+				texture = thumbnail_cache.GetIcon("invalid");
 		}
 
 		return texture;

@@ -39,10 +39,6 @@ namespace BHive
 
 			ImGui::EndChild();
 
-			ImGui::PushStyleColor(ImGuiCol_Button, {0, .6f, 0, 1});
-			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, {.4f, .6f, .4f, 1});
-			ImGui::PushStyleColor(ImGuiCol_ButtonActive, {0, .6f, 0, 1});
-
 			int index = 0;
 			if (ImGui::Button("Extract"))
 			{
@@ -51,8 +47,6 @@ namespace BHive
 					ExtractSprites(info);
 				}
 			}
-
-			ImGui::PopStyleColor(3);
 		}
 	}
 

@@ -56,16 +56,11 @@ namespace BHive
 		auto button_size = ImVec2(200, line_height);
 		auto pos = ImGui::GetCursorPosX() + (ImGui::GetContentRegionAvail().x * .5f) - (button_size.x * .5f);
 		ImGui::SetCursorPosX(pos);
-		ImGui::PushStyleColor(ImGuiCol_Button, {0, .5f, 0, 1});
-		ImGui::PushStyleColor(ImGuiCol_ButtonActive, {0, .5f, 0, 1});
-		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, {.2f, .6f, .2f, 1});
 
 		if (ImGui::Button("Add Component", button_size))
 		{
 			ImGui::OpenPopup(ADD_COMPONENT_FUNCTION_NAME);
 		}
-
-		ImGui::PopStyleColor(3);
 
 		ImGui::SetNextWindowSize({0, 200}, ImGuiCond_Always);
 
